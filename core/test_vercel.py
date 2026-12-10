@@ -161,20 +161,63 @@ class VercelDeploymentSettingsTests(TestCase):
         self.assertEqual(data['static_storage'], 'whitenoise.storage.CompressedManifestStaticFilesStorage')
         self.assertEqual(data['log_handlers'], ['console'])
 
+    def test_vercel_build_inspect_allows_missing_secret_key_but_runtime_blocks_it(self):
+        # 1. Build-phase inspection (`python -c`, VERCEL=1, no AWS_LAMBDA_FUNCTION_NAME) must NOT fail with DJANGO_SETTINGS_FAILED
+        env_build = os.environ.copy()
+        for k in ('SECRET_KEY', 'DJANGO_SECRET_KEY', 'AWS_LAMBDA_FUNCTION_NAME', 'DJANGO_ENV', 'DEBUG'):
+            env_build[k] = ''
+        env_build.update({
+            'DJANGO_SETTINGS_MODULE': 'beacons_project.settings',
+            'VERCEL': '1',
+            'CI': '1',
+        })
+        proc_build = subprocess.run(
+            [sys.executable, '-c', "import django; django.setup(); from django.conf import settings; print(settings.WSGI_APPLICATION, settings.DEBUG)"],
+            cwd=str(settings.BASE_DIR),
+            env=env_build,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(proc_build.returncode, 0, msg=proc_build.stderr)
+        self.assertIn('beacons_project.wsgi.application False', proc_build.stdout)
+
+        # 2. Live Vercel serverless function runtime (`AWS_LAMBDA_FUNCTION_NAME` set) MUST still refuse missing SECRET_KEY
+        env_runtime = env_build.copy()
+        env_runtime['AWS_LAMBDA_FUNCTION_NAME'] = 'bohn-live-fn'
+        proc_rt = subprocess.run(
+            [sys.executable, '-c', "import django; django.setup()"],
+            cwd=str(settings.BASE_DIR),
+            env=env_runtime,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(proc_rt.returncode, 0)
+        self.assertIn('ImproperlyConfigured', proc_rt.stderr)
+
     def test_vercel_files_wsgi_and_requirements_present(self):
+        import tomllib
+
         base = Path(settings.BASE_DIR)
         vj = json.loads((base / 'vercel.json').read_text(encoding='utf-8'))
         self.assertEqual(vj.get('framework'), 'django')
-        self.assertIn('beacons_project/wsgi.py', vj.get('functions', {}))
+        self.assertNotIn('rewrites', vj)
 
-        toml_txt = (base / 'pyproject.toml').read_text(encoding='utf-8')
-        self.assertIn('beacons_project.wsgi:application', toml_txt)
+        toml_data = tomllib.loads((base / 'pyproject.toml').read_text(encoding='utf-8'))
+        self.assertEqual(toml_data.get('tool', {}).get('vercel', {}).get('entrypoint'), 'beacons_project.wsgi:application')
+        self.assertFalse(toml_data.get('tool', {}).get('uv', {}).get('package', True))
+        pyproject_deps = [d.strip() for d in toml_data.get('project', {}).get('dependencies', [])]
+        self.assertTrue(any(d.lower().startswith('django>') for d in pyproject_deps))
+
+        py_ver = (base / '.python-version').read_text(encoding='utf-8').strip()
+        self.assertEqual(py_ver, '3.12')
 
         from beacons_project import wsgi
         self.assertTrue(callable(wsgi.application))
         self.assertIs(wsgi.app, wsgi.application)
 
         req_lines = [l.strip() for l in (base / 'requirements.txt').read_text(encoding='utf-8').splitlines() if l.strip() and not l.strip().startswith('#')]
+        # Keep pyproject.toml dependencies in exact sync with requirements.txt
+        self.assertEqual(set(pyproject_deps), set(req_lines))
         joined = '\n'.join(req_lines).lower()
         for pkg in ('whitenoise', 'psycopg2-binary', 'dj-database-url', 'django-storages[s3]', 'boto3'):
             self.assertIn(pkg, joined)

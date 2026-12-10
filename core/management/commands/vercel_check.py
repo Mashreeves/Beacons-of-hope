@@ -97,26 +97,72 @@ def evaluate_vercel_readiness() -> dict:
     checks: list[VercelCheckItem] = []
     base_dir = settings.BASE_DIR
 
-    # 1. Config & WSGI entrypoint files
+    # 1. Config, Python version, dependencies & WSGI entrypoint files
     vercel_json_path = base_dir / 'vercel.json'
     if vercel_json_path.exists():
         try:
             vj = json.loads(vercel_json_path.read_text(encoding='utf-8'))
-            has_wsgi_target = 'beacons_project/wsgi.py' in json.dumps(vj)
-            if has_wsgi_target:
-                checks.append(VercelCheckItem('VERCEL_JSON', 'PASS', 'vercel.json present and routes to beacons_project/wsgi.py.'))
+            has_framework = vj.get('framework') == 'django'
+            bad_rewrite = any(
+                'wsgi.py' in str(r.get('destination', ''))
+                for r in (vj.get('rewrites') or [])
+                if isinstance(r, dict)
+            )
+            if bad_rewrite:
+                checks.append(
+                    VercelCheckItem(
+                        'VERCEL_JSON',
+                        'FAIL',
+                        'vercel.json contains an internal rewrite to wsgi.py; remove `rewrites` when `framework: "django"` is set.',
+                    )
+                )
+            elif has_framework:
+                checks.append(VercelCheckItem('VERCEL_JSON', 'PASS', 'vercel.json enables native Django framework detection cleanly.'))
             else:
-                checks.append(VercelCheckItem('VERCEL_JSON', 'WARN', 'vercel.json found, verify it points to beacons_project/wsgi.py.'))
+                checks.append(VercelCheckItem('VERCEL_JSON', 'WARN', 'vercel.json found, set `"framework": "django"` for native Vercel Django support.'))
         except Exception as exc:
             checks.append(VercelCheckItem('VERCEL_JSON', 'FAIL', f'vercel.json contains invalid JSON: {exc}'))
     else:
         checks.append(VercelCheckItem('VERCEL_JSON', 'FAIL', 'vercel.json is missing at repository root.'))
 
     pyproject_path = base_dir / 'pyproject.toml'
-    if pyproject_path.exists() and 'beacons_project.wsgi:application' in pyproject_path.read_text(encoding='utf-8'):
-        checks.append(VercelCheckItem('WSGI_ENTRYPOINT', 'PASS', 'pyproject.toml pins Vercel entrypoint to beacons_project.wsgi:application.'))
+    if pyproject_path.exists():
+        toml_txt = pyproject_path.read_text(encoding='utf-8')
+        has_entry = 'beacons_project.wsgi:application' in toml_txt
+        has_deps = 'dependencies =' in toml_txt and 'Django' in toml_txt
+        has_no_pkg = 'package = false' in toml_txt
+        if has_entry and has_deps and has_no_pkg:
+            checks.append(
+                VercelCheckItem(
+                    'WSGI_ENTRYPOINT',
+                    'PASS',
+                    'pyproject.toml declares [project] dependencies, [tool.uv] package=false, and pins WSGI entrypoint.',
+                )
+            )
+        elif not has_deps:
+            checks.append(
+                VercelCheckItem(
+                    'WSGI_ENTRYPOINT',
+                    'FAIL',
+                    'pyproject.toml exists without [project] dependencies — Vercel uv will skip requirements.txt and fail to import Django!',
+                )
+            )
+        else:
+            checks.append(
+                VercelCheckItem(
+                    'WSGI_ENTRYPOINT',
+                    'WARN',
+                    'pyproject.toml should include [tool.uv] package = false and [tool.vercel] entrypoint = "beacons_project.wsgi:application".',
+                )
+            )
     else:
-        checks.append(VercelCheckItem('WSGI_ENTRYPOINT', 'WARN', 'pyproject.toml [tool.vercel] entrypoint not pinned (ASGI may take precedence).'))
+        checks.append(VercelCheckItem('WSGI_ENTRYPOINT', 'WARN', 'pyproject.toml missing; Vercel may default to ASGI when both WSGI and ASGI exist.'))
+
+    py_ver_path = base_dir / '.python-version'
+    if py_ver_path.exists() and py_ver_path.read_text(encoding='utf-8').strip():
+        checks.append(VercelCheckItem('PYTHON_VERSION', 'PASS', f'.python-version pins Python {py_ver_path.read_text(encoding="utf-8").strip()}.'))
+    else:
+        checks.append(VercelCheckItem('PYTHON_VERSION', 'WARN', '.python-version not set (recommend pinning 3.12 for Django 6 on Vercel).'))
 
     wsgi_path = base_dir / 'beacons_project' / 'wsgi.py'
     wsgi_src = wsgi_path.read_text(encoding='utf-8') if wsgi_path.exists() else ''

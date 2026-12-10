@@ -17,11 +17,12 @@ All four are now fixed safely in `beacons_project/settings/`, `beacons_project/w
 
 ## 2. Architecture Files Configured for Vercel
 
-- [`vercel.json`](vercel.json): Configures Vercel's Django framework integration, sets serverless function `maxDuration` (`30s`) on `beacons_project/wsgi.py`, and rewrites requests cleanly to WSGI while allowing CDN static assets to serve at `/static/`.
-- [`pyproject.toml`](pyproject.toml): Pins `[tool.vercel] entrypoint = "beacons_project.wsgi:application"` so Vercel uses WSGI reliably.
+- [`vercel.json`](vercel.json): Enables Vercel's native `"framework": "django"` integration (no internal `rewrites` to `wsgi.py`, avoiding Vercel CLI 68's rewritten-path routing pitfall while serving `/static/` via Vercel CDN + WhiteNoise).
+- [`pyproject.toml`](pyproject.toml): Declares `[project] dependencies` (kept in sync with `requirements.txt` because Vercel's `uv` builder installs from `pyproject.toml` whenever it is present), sets `[tool.uv] package = false` for the multi-app Django layout, and pins `[tool.vercel] entrypoint = "beacons_project.wsgi:application"`.
+- [`.python-version`](.python-version): Pins Python `3.12` (compatible with Django 6.0 and all wheels).
 - [`beacons_project/wsgi.py`](beacons_project/wsgi.py): Exposes both standard `application` and `app = application`.
 - [`.vercelignore`](.vercelignore): Keeps local `.env`, `db.sqlite3`, `backups/`, `logs/`, `media/`, and `venv/` out of serverless uploads.
-- [`requirements.txt`](requirements.txt): Includes `whitenoise`, `psycopg2-binary`, `dj-database-url`, `django-storages[s3]`, and `boto3`.
+- [`requirements.txt`](requirements.txt): Kept in sync with `pyproject.toml` for Docker/VPS/Render/local `pip install -r requirements.txt`.
 
 ---
 

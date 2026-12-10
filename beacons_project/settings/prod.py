@@ -4,6 +4,7 @@ Loaded automatically when DJANGO_ENV=production or DEBUG=False.
 Enforces cryptographic SECRET_KEY, HTTPS cookie/header hardening, and WhiteNoise caching.
 """
 
+import os
 import secrets
 import sys
 
@@ -32,7 +33,17 @@ _PLACEHOLDER_PREFIXES = (
 )
 
 _ALLOW_UNCONFIGURED_CMDS = {'test', 'collectstatic', 'check_env', 'vercel_check', 'generate_keys', 'mpesa_check'}
-_IS_DIAGNOSTIC_OR_BUILD = any(cmd in sys.argv for cmd in _ALLOW_UNCONFIGURED_CMDS)
+# Vercel's build step runs `python -c` to inspect manage.py settings and runs collectstatic
+# inside the build container (where AWS_LAMBDA_FUNCTION_NAME is not set). Live runtime still enforces SECRET_KEY.
+_IS_VERCEL_BUILD_PHASE = (
+    IS_VERCEL
+    and not os.environ.get('AWS_LAMBDA_FUNCTION_NAME')
+    and (sys.argv[:1] == ['-c'] or bool(os.environ.get('CI')))
+)
+_IS_DIAGNOSTIC_OR_BUILD = (
+    any(cmd in sys.argv for cmd in _ALLOW_UNCONFIGURED_CMDS)
+    or _IS_VERCEL_BUILD_PHASE
+)
 
 if not SECRET_KEY:
     if _IS_DIAGNOSTIC_OR_BUILD:

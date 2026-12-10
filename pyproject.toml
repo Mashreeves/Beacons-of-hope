@@ -1,3 +1,37 @@
+[project]
+name = "beacons-of-hope"
+version = "1.0.0"
+description = "Beacons of Hope Network (BoHN) Django platform"
+requires-python = ">=3.12"
+# Vercel installs from this list via uv when pyproject.toml exists. Keep in sync with requirements.txt.
+dependencies = [
+    "Django>=6.0,<7.0",
+    "django-environ>=0.12",
+    "Pillow>=11.0",
+    "pillow-heif>=0.20",
+    "cryptography>=44.0",
+    "django-ratelimit>=4.1",
+    "whitenoise>=6.8",
+    "bleach>=6.2",
+    "reportlab>=4.3",
+    "qrcode>=8.0",
+    "openpyxl>=3.1",
+    "requests>=2.32",
+    "celery>=5.5",
+    "redis>=5.2",
+    "django-celery-beat>=2.7",
+    "django-celery-results>=2.5",
+    "psycopg2-binary>=2.9",
+    "dj-database-url>=2.3",
+    "gunicorn>=23.0",
+    "python-dotenv>=1.0",
+    "django-storages[s3]>=1.14",
+    "boto3>=1.35",
+]
+
+[tool.uv]
+# Application repository (multi-app flat layout): install dependencies only, do not build a wheel.
+package = false
+
 [tool.vercel]
 entrypoint = "beacons_project.wsgi:application"
-
