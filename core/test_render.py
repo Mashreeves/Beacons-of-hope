@@ -140,6 +140,8 @@ class RenderDeploymentSettingsTests(TestCase):
     def test_dockerfile_and_dockerignore_ready_for_render(self):
         base = Path(settings.BASE_DIR)
         dockerfile = (base / 'Dockerfile').read_text(encoding='utf-8')
+        self.assertIn('python -m venv /opt/venv', dockerfile)
+        self.assertIn('PIP_ROOT_USER_ACTION=ignore', dockerfile)
         self.assertIn('0.0.0.0:${PORT:-8000}', dockerfile)
         self.assertIn('WEB_CONCURRENCY', dockerfile)
         self.assertIn('migrate --noinput', dockerfile)
