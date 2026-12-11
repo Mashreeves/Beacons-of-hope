@@ -12,6 +12,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401, F403
 from .base import (
+    IS_RENDER,
     IS_VERCEL,
     _env_bool,
     build_allowed_hosts,
@@ -19,8 +20,8 @@ from .base import (
     env,
 )
 
-# Guarantee DEBUG defaults to False in production and can never leak debug pages on Vercel
-DEBUG = False if IS_VERCEL else _env_bool('DEBUG', 'DJANGO_DEBUG', default=False)
+# Guarantee DEBUG defaults to False in production and can never leak debug pages on Vercel or Render
+DEBUG = False if (IS_VERCEL or IS_RENDER) else _env_bool('DEBUG', 'DJANGO_DEBUG', default=False)
 
 ALLOWED_HOSTS = build_allowed_hosts()
 CSRF_TRUSTED_ORIGINS = build_csrf_trusted_origins()
@@ -50,7 +51,9 @@ if not SECRET_KEY:
         SECRET_KEY = secrets.token_urlsafe(50)
     else:
         raise ImproperlyConfigured(
-            'SECRET_KEY must be configured in environment variables when running in production mode.'
+            'SECRET_KEY must be configured in environment variables when running in production mode '
+            '(e.g. Render -> Service -> Environment, or Vercel -> Settings -> Environment Variables). '
+            'Generate one via: python manage.py generate_keys'
         )
 elif not _IS_DIAGNOSTIC_OR_BUILD:
     if len(SECRET_KEY) < 32 or any(SECRET_KEY.lower().startswith(p) for p in _PLACEHOLDER_PREFIXES):

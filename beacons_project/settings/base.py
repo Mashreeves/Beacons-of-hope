@@ -16,16 +16,20 @@ import environ
 # Build paths inside the project: BASE_DIR points to repository root.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 IS_VERCEL = any(os.environ.get(k, '').strip() for k in ('VERCEL', 'VERCEL_ENV', 'VERCEL_URL'))
+IS_RENDER = any(
+    os.environ.get(k, '').strip()
+    for k in ('RENDER', 'RENDER_SERVICE_ID', 'RENDER_EXTERNAL_HOSTNAME')
+)
 
 env = environ.Env(
-    DJANGO_ENV=(str, 'production' if IS_VERCEL else 'development'),
+    DJANGO_ENV=(str, 'production' if (IS_VERCEL or IS_RENDER) else 'development'),
     DEBUG=(bool, False),
     ALLOWED_HOSTS=(list, []),
     CSRF_TRUSTED_ORIGINS=(list, []),
     SITE_URL=(str, 'http://127.0.0.1:8000'),
     TIME_ZONE=(str, 'UTC'),
     DB_CONN_MAX_AGE=(int, 0 if IS_VERCEL else 600),
-    DB_SSL_REQUIRE=(bool, IS_VERCEL),
+    DB_SSL_REQUIRE=(bool, IS_VERCEL or IS_RENDER),
     EMAIL_PORT=(int, 587),
     EMAIL_USE_TLS=(bool, True),
     EMAIL_USE_SSL=(bool, False),
@@ -153,6 +157,18 @@ def build_allowed_hosts(*, extra_defaults=None, environ_override=None) -> list[s
         if h:
             candidates.append(h)
 
+    for render_key in ('RENDER_EXTERNAL_HOSTNAME', 'RENDER_EXTERNAL_URL'):
+        h = _normalize_host(env_map.get(render_key, ''))
+        if h:
+            candidates.append(h)
+
+    _in_render = any(
+        (env_map.get(k) or '').strip()
+        for k in ('RENDER', 'RENDER_SERVICE_ID', 'RENDER_EXTERNAL_HOSTNAME', 'RENDER_EXTERNAL_URL')
+    )
+    if _in_render:
+        candidates.append('.onrender.com')
+
     site_host = _normalize_host(env_map.get('SITE_URL', ''))
     if site_host and site_host not in ('127.0.0.1', 'localhost'):
         candidates.append(site_host)
@@ -201,6 +217,18 @@ def build_csrf_trusted_origins(*, extra_defaults=None, environ_override=None) ->
         if h:
             candidates.append(f'https://{h}')
 
+    for render_key in ('RENDER_EXTERNAL_HOSTNAME', 'RENDER_EXTERNAL_URL'):
+        h = _normalize_host(env_map.get(render_key, ''))
+        if h:
+            candidates.append(f'https://{h}')
+
+    _in_render = any(
+        (env_map.get(k) or '').strip()
+        for k in ('RENDER', 'RENDER_SERVICE_ID', 'RENDER_EXTERNAL_HOSTNAME', 'RENDER_EXTERNAL_URL')
+    )
+    if _in_render:
+        candidates.append('https://*.onrender.com')
+
     site_origin = _normalize_origin(env_map.get('SITE_URL', ''))
     if site_origin and '127.0.0.1' not in site_origin and 'localhost' not in site_origin:
         candidates.append(site_origin)
@@ -216,14 +244,18 @@ def build_csrf_trusted_origins(*, extra_defaults=None, environ_override=None) ->
 
 
 # Environment mode & core identifiers
-DJANGO_ENV = 'production' if IS_VERCEL else _env_str('DJANGO_ENV', default='development').lower()
+DJANGO_ENV = 'production' if (IS_VERCEL or IS_RENDER) else _env_str('DJANGO_ENV', default='development').lower()
 _custom_primary = (_split_csv_env('CUSTOM_DOMAIN', 'CUSTOM_DOMAINS', 'DJANGO_CUSTOM_DOMAIN') or [''])[0]
+_render_fallback_host = _normalize_host(
+    _env_str('RENDER_EXTERNAL_HOSTNAME', 'RENDER_EXTERNAL_URL', default='')
+)
 _vercel_fallback_host = _normalize_host(
     _env_str('VERCEL_PROJECT_PRODUCTION_URL', 'VERCEL_URL', default='')
 )
+_platform_fallback_host = _render_fallback_host or _vercel_fallback_host
 _default_site_url = (
     _normalize_origin(_custom_primary, default_scheme='https')
-    or (f'https://{_vercel_fallback_host}' if _vercel_fallback_host else 'http://127.0.0.1:8000')
+    or (f'https://{_platform_fallback_host}' if _platform_fallback_host else 'http://127.0.0.1:8000')
 )
 SITE_URL = (_env_str('SITE_URL', default='') or _default_site_url).rstrip('/')
 CUSTOM_DOMAINS = _split_csv_env('CUSTOM_DOMAIN', 'CUSTOM_DOMAINS', 'DJANGO_CUSTOM_DOMAIN')
@@ -257,6 +289,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'core.middleware.HealthCheckMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -430,7 +463,7 @@ _s3_creds_present = bool(
 USE_S3_MEDIA = (
     False
     if 'test' in sys.argv
-    else _env_bool('USE_S3_MEDIA', default=(IS_VERCEL and _s3_creds_present))
+    else _env_bool('USE_S3_MEDIA', default=((IS_VERCEL or IS_RENDER) and _s3_creds_present))
 )
 if USE_S3_MEDIA:
     AWS_ACCESS_KEY_ID = _env_str('AWS_ACCESS_KEY_ID', default='')
@@ -582,10 +615,10 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = env.int('FILE_UPLOAD_MAX_MEMORY_SIZE', default=262
 GUNICORN_WORKERS = env.int('GUNICORN_WORKERS', default=3)
 PORT = env.int('PORT', default=8000)
 
-# Rotating Structured Logging (console-only on read-only serverless runtimes; never logs gateway secrets or PINs)
+# Rotating Structured Logging (console-only on serverless/container PaaS runtimes; never logs gateway secrets or PINs)
 LOGS_DIR = BASE_DIR / 'logs'
 _use_file_logs = False
-if not IS_VERCEL and 'test' not in sys.argv:
+if not IS_VERCEL and not IS_RENDER and 'test' not in sys.argv:
     try:
         LOGS_DIR.mkdir(exist_ok=True)
         _use_file_logs = os.access(LOGS_DIR, os.W_OK)

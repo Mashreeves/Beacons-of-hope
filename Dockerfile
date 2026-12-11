@@ -23,4 +23,6 @@ RUN mkdir -p /app/media /app/staticfiles /app/logs /app/backups /app/.django_cac
 
 EXPOSE 8000
 
-CMD ["gunicorn", "beacons_project.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "120"]
+# Bind to platform-injected $PORT (Render defaults to 10000; local Docker defaults to 8000),
+# respect Render's memory-aware WEB_CONCURRENCY, and apply pending DB migrations cleanly on start.
+CMD ["sh", "-c", "if [ \"${RUN_MIGRATIONS_ON_START:-true}\" = \"true\" ]; then python manage.py migrate --noinput; fi && exec gunicorn beacons_project.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-${GUNICORN_WORKERS:-2}} --threads ${GUNICORN_THREADS:-2} --timeout ${GUNICORN_TIMEOUT:-120}"]

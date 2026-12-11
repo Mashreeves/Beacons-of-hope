@@ -167,14 +167,21 @@ Paste the generated values into `.env` alongside your database, domain, email SM
 
 ## 4. Option C: Render / Railway PaaS Notes
 
-This repository ships with both a root [Procfile](Procfile) and [Dockerfile](Dockerfile) for one-click cloud hosting:
+This repository ships with a root [Dockerfile](Dockerfile) and [Procfile](Procfile) ready for Render and Railway:
 
-- **Web Service:** Uses `Procfile` `web` (`gunicorn beacons_project.wsgi:application ...`) with WhiteNoise serving static assets automatically. Set all `.env` keys in the platform's Environment Variables dashboard (`DJANGO_ENV=production`, `DEBUG=False`, `SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SITE_URL`).
-- **PostgreSQL & Redis Add-ons:** Attach managed PostgreSQL (`DATABASE_URL`) and managed Redis (`REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`). Set `DB_SSL_REQUIRE=True` if required by your cloud PostgreSQL plan.
-- **Background Worker Service:** Create a Worker service running `celery -A beacons_project worker --loglevel=info --concurrency=2` and optionally a Beat service running `celery -A beacons_project beat --loglevel=info` so stuck M-Pesa transactions auto-poll after 60 seconds and monthly reminders run on schedule.
+- **Automatic Production Hardening on Render:** When Render injects `RENDER=true` / `RENDER_EXTERNAL_HOSTNAME`, `beacons_project/settings` automatically loads `prod.py` (`DEBUG=False`), adds `RENDER_EXTERNAL_HOSTNAME` and `.onrender.com` to `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS`, and defaults `SITE_URL` to `https://<RENDER_EXTERNAL_HOSTNAME>`.
+- **Required Render Environment Variables (Dashboard -> Service -> Environment):**
+  - `SECRET_KEY` (generate via `python manage.py generate_keys`)
+  - `FIELD_ENCRYPTION_KEY` (generate via `python manage.py generate_keys` — never change after saving SMTP/M-Pesa/PayPal credentials)
+  - `DATABASE_URL` (Internal Database URL from your Render PostgreSQL instance)
+  - Optional: `CUSTOM_DOMAIN`, `SITE_URL`, `EMAIL_*`, `MPESA_*`, `PAYPAL_*`, `REDIS_URL`, `USE_S3_MEDIA=True` + `AWS_*`
+- **Container Start, Port & Memory Safety:** [Dockerfile](Dockerfile) binds Gunicorn to `0.0.0.0:${PORT:-8000}`, respects Render's memory-aware `WEB_CONCURRENCY` (with `--threads 2`), and runs `python manage.py migrate --noinput` automatically on startup (set `RUN_MIGRATIONS_ON_START=false` if you move migrations into a Render Pre-Deploy Command on a paid tier).
+- **Health Check Path:** Set Render's Health Check Path to `/healthz` (handled before `SecurityMiddleware`, returning HTTP `200 ok`).
+- **PostgreSQL & Redis Add-ons:** Attach managed PostgreSQL (`DATABASE_URL`, SSL `require` enabled automatically for remote Postgres) and optional Redis (`REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`).
+- **Background Worker Service:** Create a Worker service running `celery -A beacons_project worker --loglevel=info --concurrency=2` and optionally a Beat service running `celery -A beacons_project beat --loglevel=info` so stuck M-Pesa/PayPal transactions auto-poll and monthly reminders run on schedule.
 - **Persistent Media Storage (Important):** Cloud containers have ephemeral filesystems by default! Either:
-  1. Mount a **Persistent Disk** at `/app/media` and set `MEDIA_ROOT=/app/media`, **OR**
-  2. Set `USE_S3_MEDIA=True` with `django-storages[s3]` (uncomment in [requirements.txt](requirements.txt)) pointing to AWS S3 / Cloudflare R2 / DigitalOcean Spaces.
+  1. Mount a **Render Persistent Disk** at `/app/media` and set `MEDIA_ROOT=/app/media`, **OR**
+  2. Set `USE_S3_MEDIA=True` with `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_REGION_NAME`, and `AWS_S3_ENDPOINT_URL` pointing to AWS S3 / Cloudflare R2 / DigitalOcean Spaces (`django-storages[s3]` and `boto3` are already in [requirements.txt](requirements.txt)).
 
 ---
 

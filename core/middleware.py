@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.models import User
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import resolve, reverse
 
@@ -27,6 +27,24 @@ def get_effective_idle_timeout_minutes(request=None) -> int:
         return max(1, int(getattr(settings, 'SESSION_IDLE_TIMEOUT_MINUTES', 15)))
     except (TypeError, ValueError):
         return 15
+
+
+class HealthCheckMiddleware:
+    """
+    Lightweight readiness endpoint for PaaS load balancers (Render, Railway, Docker).
+    Runs before SecurityMiddleware so internal HTTP health probes receive 200 OK
+    without triggering SECURE_SSL_REDIRECT or DisallowedHost on internal probe IPs.
+    """
+
+    HEALTH_PATHS = frozenset({'/healthz', '/healthz/'})
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path_info in self.HEALTH_PATHS:
+            return HttpResponse('ok', content_type='text/plain', status=200)
+        return self.get_response(request)
 
 
 class MaintenanceModeMiddleware:

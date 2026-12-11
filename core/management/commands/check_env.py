@@ -165,11 +165,16 @@ def evaluate_environment() -> list[CheckResult]:
         else:
             results.append(CheckResult('MEDIA_STORAGE', 'PASS', f'S3-compatible object storage active (bucket={settings.AWS_STORAGE_BUCKET_NAME}).'))
     elif is_vercel or is_prod:
+        storage_msg = (
+            'USE_S3_MEDIA is False! Vercel has no persistent local disk — configure S3/R2/Spaces object storage.'
+            if is_vercel
+            else 'USE_S3_MEDIA is False — local disk is active. On Render/PaaS attach a Persistent Disk at /app/media or set USE_S3_MEDIA=True (S3/R2/Spaces) so uploads persist across deploys.'
+        )
         results.append(
             CheckResult(
                 'MEDIA_STORAGE',
                 'FAIL' if is_vercel else 'WARN',
-                'USE_S3_MEDIA is False! Vercel has no persistent local disk — configure S3/R2/Spaces object storage.',
+                storage_msg,
             )
         )
     else:
