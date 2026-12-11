@@ -255,6 +255,172 @@
     </div>
     {% endif %}
 
+    <!-- 2B. OUR STORY PAGE EDITOR (Founder Photo, Founding Year, Quote Block & Timeline) -->
+    <div id="our-story-editor" class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 scroll-mt-24">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">Editable Public Page &bull; /our-story/</span>
+                <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
+                    <i data-lucide="book-open" class="w-5 h-5 text-brand-500"></i>
+                    Our Story Page (Founder Profile, Quote &amp; Timeline)
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Leave optional open fields (Founding Year, Quote / Youth Story, Timeline) empty until confirmed — they stay hidden on the public page while empty.
+                </p>
+            </div>
+            <a href="{% url 'our_story' %}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-bold text-xs shrink-0">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>View /our-story/</span>
+            </a>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="space-y-5">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_our_story">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Page Title</label>
+                    <input type="text" name="story_title" value="{{ our_story_page.title }}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Page Subtitle</label>
+                    <input type="text" name="story_subtitle" value="{{ our_story_page.subtitle }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Founder Full Name</label>
+                    <input type="text" name="founder_name" value="{{ our_story_page.founder_name }}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Founder Role / Title</label>
+                    <input type="text" name="founder_role" value="{{ our_story_page.founder_role }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Founding Year <span class="font-normal text-amber-700 dark:text-amber-400">(Hidden if blank)</span>
+                    </label>
+                    <input type="text" name="founding_year" value="{{ our_story_page.founding_year }}" placeholder="e.g. 2024 (leave blank until confirmed)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Founder Photo Upload</label>
+                    <input type="file" name="founder_photo" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-brand-500/15 file:text-brand-600 font-semibold">
+                    {% if our_story_page.founder_photo %}
+                        <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-600 mt-1 cursor-pointer">
+                            <input type="checkbox" name="remove_founder_photo" value="1" class="rounded">
+                            <span>Remove current photo</span>
+                        </label>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Closing Highlight Line</label>
+                    <input type="text" name="closing_line" value="{{ our_story_page.closing_line }}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Full Story Narrative (Plain English)</label>
+                {% include "dashboard/partials/_wysiwyg_editor.html" with field_name="story_content" field_id="our_story_body" field_value=our_story_page.story_content min_height="200px" %}
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Short Quote or Young Person’s Story <span class="font-normal text-amber-700 dark:text-amber-400">(Hidden if blank)</span>
+                    </label>
+                    <textarea name="featured_quote" rows="3" placeholder="Add a short quote or young person's story once available..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">{{ our_story_page.featured_quote }}</textarea>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Quote Attribution (Optional)</label>
+                        <input type="text" name="featured_quote_author" value="{{ our_story_page.featured_quote_author }}" placeholder="e.g. Evans Mosima, Founder or Graduate Name" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Search Engine Summary (Meta Description)</label>
+                        <input type="text" name="story_meta_description" value="{{ our_story_page.meta_description }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Optional Timeline Milestones <span class="font-normal text-slate-400">(One per line: Year | Title | Description — hidden while empty)</span>
+                </label>
+                <textarea name="timeline_lines" rows="3" placeholder="Example:&#10;2025 | Community Consultation | Partnered with churches, schools and KARI in Kisii County." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono">{{ timeline_lines_text }}</textarea>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                    Save Our Story Page
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 2C. CORE VALUES MANAGER (Shown on Home & About Pages) -->
+    <div id="core-values-manager" class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 scroll-mt-24">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-hope-500"></i>
+                    Core Values ({{ core_values|length }})
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Managed card grid displayed on both the Home and About pages. Reorder, edit, show or hide values at any time.
+                </p>
+            </div>
+        </div>
+
+        <!-- Add Core Value Form -->
+        <form method="post" class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_core_value">
+            <input type="text" name="cv_title" required placeholder="Value Title (e.g. Compassion)" class="md:col-span-3 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <input type="text" name="cv_description" required placeholder="One-line description..." class="md:col-span-5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <input type="text" name="cv_icon" value="heart" placeholder="Lucide icon" class="md:col-span-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono">
+            <button type="submit" class="md:col-span-2 px-4 py-2 rounded-xl bg-hope-600 hover:bg-hope-700 text-white font-bold">+ Add Value</button>
+        </form>
+
+        <!-- Existing Core Values List -->
+        <div class="space-y-3">
+            {% for cv in core_values %}
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <form method="post" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center text-xs">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="edit_core_value">
+                        <input type="hidden" name="cv_id" value="{{ cv.id }}">
+                        <div class="md:col-span-1">
+                            <input type="number" name="cv_order" value="{{ cv.order }}" min="0" title="Display Order" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center font-mono">
+                        </div>
+                        <div class="md:col-span-3">
+                            <input type="text" name="cv_title" value="{{ cv.title }}" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">
+                        </div>
+                        <div class="md:col-span-4">
+                            <input type="text" name="cv_description" value="{{ cv.description }}" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        </div>
+                        <div class="md:col-span-1">
+                            <input type="text" name="cv_icon" value="{{ cv.icon }}" title="Lucide Icon" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono">
+                        </div>
+                        <div class="md:col-span-1 flex items-center justify-center">
+                            <label class="inline-flex items-center gap-1 font-semibold cursor-pointer">
+                                <input type="checkbox" name="cv_is_active" {% if cv.is_active %}checked{% endif %} class="rounded text-emerald-600">
+                                <span>Show</span>
+                            </label>
+                        </div>
+                        <div class="md:col-span-2 flex items-center justify-end gap-1.5">
+                            <button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-[11px]">Save</button>
+                            <button type="submit" name="action" value="delete_core_value" onclick="return confirm('Delete core value?');" class="px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 font-bold text-[11px]">Delete</button>
+                        </div>
+                    </form>
+                </div>
+            {% empty %}
+                <p class="text-xs text-slate-400 py-4 text-center">No core values added yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
     <!-- 3. CORE STATIC PAGES EDITOR (PLAIN ENGLISH WYSIWYG) -->
     <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
         <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
@@ -289,10 +455,14 @@
                         <input type="hidden" name="action" value="edit_page">
                         <input type="hidden" name="page_id" value="{{ page.id }}">
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Page Title</label>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Section / Page Title</label>
                                 <input type="text" name="title" value="{{ page.title }}" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Subtitle / Strapline (Optional)</label>
+                                <input type="text" name="subtitle" value="{{ page.subtitle }}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Short Search Engine Summary (Meta Description)</label>

@@ -162,11 +162,13 @@ def dashboard_admissions_view(request):
     # Sorting
     qs = qs.order_by('-applied_at')
 
-    # Metrics (single aggregate query instead of 5 separate COUNT queries)
+    # Metrics (single aggregate query instead of separate COUNT queries)
     app_counts = TraineeApplication.objects.filter(is_deleted=False).aggregate(
         total_count=Count('id'),
         pending_count=Count('id', filter=Q(status=TraineeApplication.STATUS_PENDING)),
         accepted_count=Count('id', filter=Q(status=TraineeApplication.STATUS_ACCEPTED)),
+        completed_count=Count('id', filter=Q(status=TraineeApplication.STATUS_COMPLETED)),
+        alumni_count=Count('id', filter=Q(status=TraineeApplication.STATUS_ALUMNI)),
         waitlisted_count=Count('id', filter=Q(status=TraineeApplication.STATUS_WAITLISTED)),
         rejected_count=Count('id', filter=Q(status=TraineeApplication.STATUS_REJECTED)),
     )
@@ -181,6 +183,8 @@ def dashboard_admissions_view(request):
         'total_count': app_counts['total_count'] or 0,
         'pending_count': app_counts['pending_count'] or 0,
         'accepted_count': app_counts['accepted_count'] or 0,
+        'completed_count': app_counts['completed_count'] or 0,
+        'alumni_count': app_counts['alumni_count'] or 0,
         'waitlisted_count': app_counts['waitlisted_count'] or 0,
         'rejected_count': app_counts['rejected_count'] or 0,
         'status_filter': status_filter,
@@ -209,17 +213,39 @@ def dashboard_admissions_view(request):
 
 @admin_required
 def dashboard_application_detail_view(request, application_id):
-    """View full trainee application dossier with motivational essay and guardian contact."""
+    """View full trainee application dossier with motivational essay, referral, guardian consent, and graduate promotion."""
     application = get_object_or_404(
-        TraineeApplication.objects.select_related('program', 'cohort', 'reviewed_by'),
+        TraineeApplication.objects.select_related('program', 'cohort', 'reviewed_by', 'user', 'user__profile'),
         pk=application_id,
     )
     cohorts = Cohort.objects.filter(is_active=True).order_by('-start_date')
+    linked_profile = getattr(application.user, 'profile', None) if application.user_id else None
     context = {
         'application': application,
         'cohorts': cohorts,
+        'linked_profile': linked_profile,
+        'already_mentor': bool(linked_profile and linked_profile.is_mentor),
     }
     return render(request, 'dashboard/application_detail.html', context)
+
+
+@admin_required
+def dashboard_promote_graduate_to_mentor(request, application_id):
+    """Promote a Completed or Alumni/Graduate student directly to Peer Mentor role from their record."""
+    if request.method != 'POST':
+        return redirect('dashboard:admissions_detail', application_id=application_id)
+
+    application = get_object_or_404(
+        TraineeApplication.objects.select_related('program', 'cohort', 'user'),
+        pk=application_id,
+    )
+    from accounts.services import promote_graduate_to_mentor
+    result = promote_graduate_to_mentor(application, actor=request.user, request=request)
+    if result.get('ok'):
+        messages.success(request, result.get('message', 'Graduate promoted to Mentor role.'))
+    else:
+        messages.warning(request, result.get('message', 'Unable to promote graduate to Mentor.'))
+    return redirect('dashboard:admissions_detail', application_id=application_id)
 
 
 @admin_required
@@ -258,9 +284,10 @@ def export_admissions_csv(request):
 
     writer = csv.writer(response)
     writer.writerow([
-        'Reference No', 'Full Name', 'Email', 'Phone', 'Age', 'Gender',
-        'Sub-County / Ward', 'Guardian Contact', 'Program', 'Cohort',
-        'Has Computer', 'Status', 'Applied At', 'Admin Feedback',
+        'Reference No', 'Full Name', 'Email', 'Phone', 'Date of Birth', 'Age', 'Gender',
+        'Sub-County / Ward', 'Guardian Name', 'Guardian Phone', 'Guardian Consent',
+        'Guardian Contact', 'Referred By', 'Referrer Details', 'Program', 'Cohort',
+        'Has Computer', 'Status', 'Applied At', 'Graduated At', 'Admin Feedback',
     ])
 
     apps = TraineeApplication.objects.select_related('program', 'cohort').all().order_by('-applied_at')
@@ -270,15 +297,22 @@ def export_admissions_csv(request):
             a.full_name,
             a.email,
             a.phone_whatsapp,
+            a.date_of_birth.isoformat() if a.date_of_birth else '',
             a.age,
             a.gender,
             a.sub_county_ward,
+            a.guardian_name,
+            a.guardian_phone,
+            'Yes' if a.guardian_consent else 'No',
             a.guardian_name_contact,
+            a.get_referred_by_display() if a.referred_by else '',
+            a.referred_by_details,
             a.program.title if a.program else '',
             a.cohort.name if a.cohort else 'Unallocated',
             'Yes' if a.has_computer_access else 'No',
             a.get_status_display(),
             a.applied_at.strftime('%Y-%m-%d %H:%M'),
+            a.graduated_at.strftime('%Y-%m-%d %H:%M') if a.graduated_at else '',
             a.admin_feedback,
         ])
 

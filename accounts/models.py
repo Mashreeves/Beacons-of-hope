@@ -27,6 +27,7 @@ class Profile(models.Model):
     TYPE_UNASSIGNED = ''
     TYPE_SUPPORTER = 'supporter'
     TYPE_STUDENT = 'student'
+    TYPE_ALUMNI = 'alumni'
     TYPE_VOLUNTEER = 'volunteer'
     TYPE_MENTOR = 'mentor'
     TYPE_INTERN = 'intern'
@@ -36,6 +37,7 @@ class Profile(models.Model):
         (TYPE_UNASSIGNED, 'Unassigned (Needs Classification)'),
         (TYPE_SUPPORTER, 'User / Supporter'),
         (TYPE_STUDENT, 'Student / Trainee'),
+        (TYPE_ALUMNI, 'Alumni / Graduate'),
         (TYPE_VOLUNTEER, 'Volunteer'),
         (TYPE_MENTOR, 'Mentor'),
         (TYPE_INTERN, 'Intern'),
@@ -57,6 +59,8 @@ class Profile(models.Model):
         help_text='Primary community placement type (User / Supporter, Student/Trainee, Volunteer, Mentor, Intern, Donor/Supporter, Partner).',
     )
     is_student = models.BooleanField(default=False, db_index=True)
+    is_alumni = models.BooleanField(default=False, db_index=True)
+    alumni_since = models.DateTimeField(null=True, blank=True)
     is_volunteer = models.BooleanField(default=False, db_index=True)
     is_mentor = models.BooleanField(default=False, db_index=True)
     is_intern = models.BooleanField(default=False, db_index=True)
@@ -529,13 +533,16 @@ def get_user_allowed_audiences(user) -> list[str]:
         return []
     profile = getattr(user, 'profile', None)
     if user.is_superuser or user.is_staff or (profile and profile.is_admin_role):
-        return ['all', 'volunteers', 'trainees', 'donors', 'partners', 'admins']
+        return ['all', 'volunteers', 'trainees', 'alumni', 'donors', 'partners', 'admins']
 
     allowed = {'all'}
     if profile:
         if profile.is_volunteer or profile.is_mentor or profile.user_type in (Profile.TYPE_VOLUNTEER, Profile.TYPE_MENTOR):
             allowed.add('volunteers')
         if profile.is_student or profile.user_type == Profile.TYPE_STUDENT:
+            allowed.add('trainees')
+        if getattr(profile, 'is_alumni', False) or profile.user_type == Profile.TYPE_ALUMNI:
+            allowed.add('alumni')
             allowed.add('trainees')
         if profile.is_donor or profile.user_type == Profile.TYPE_DONOR:
             allowed.add('donors')
@@ -565,17 +572,25 @@ def get_user_allowed_audiences(user) -> list[str]:
     except Exception:
         pass
 
+    try:
+        from admissions.models import TraineeApplication
+        q_tr = models.Q(user=user) | (models.Q(email__iexact=email) if email else models.Q(pk__in=[]))
+        if TraineeApplication.objects.filter(q_tr, is_deleted=False).exists():
+            allowed.add('trainees')
+        if TraineeApplication.objects.filter(
+            q_tr,
+            status=TraineeApplication.STATUS_ALUMNI,
+            is_deleted=False,
+        ).exists():
+            allowed.add('alumni')
+    except Exception:
+        pass
+
     if email:
         try:
             from volunteers.models import VolunteerApplication
             if VolunteerApplication.objects.filter(email__iexact=email, is_deleted=False).exists():
                 allowed.add('volunteers')
-        except Exception:
-            pass
-        try:
-            from admissions.models import TraineeApplication
-            if TraineeApplication.objects.filter(email__iexact=email, is_deleted=False).exists():
-                allowed.add('trainees')
         except Exception:
             pass
         try:
@@ -614,6 +629,7 @@ class MemberAnnouncement(models.Model):
     AUDIENCE_ALL = 'all'
     AUDIENCE_VOLUNTEERS = 'volunteers'
     AUDIENCE_TRAINEES = 'trainees'
+    AUDIENCE_ALUMNI = 'alumni'
     AUDIENCE_DONORS = 'donors'
     AUDIENCE_PARTNERS = 'partners'
     AUDIENCE_ADMINS = 'admins'
@@ -621,6 +637,7 @@ class MemberAnnouncement(models.Model):
         (AUDIENCE_ALL, 'Everyone (All Approved Members)'),
         (AUDIENCE_VOLUNTEERS, 'Volunteers & Mentors'),
         (AUDIENCE_TRAINEES, 'Students / Trainees'),
+        (AUDIENCE_ALUMNI, 'Alumni / Graduates (90-Day Support)'),
         (AUDIENCE_DONORS, 'Donors & Supporters'),
         (AUDIENCE_PARTNERS, 'Partners'),
         (AUDIENCE_ADMINS, 'Admins & Staff Only'),
@@ -806,7 +823,9 @@ class MemberResource(models.Model):
     title = models.CharField(max_length=220)
     description = models.TextField(blank=True)
     category = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default='guide')
-    file = models.FileField(upload_to='member_resources/')
+    file = models.FileField(upload_to='member_resources/', blank=True, null=True)
+    external_url = models.URLField(blank=True, default='', help_text='Optional external resource or graduate community link')
+    body = models.TextField(blank=True, default='', help_text='Optional plain-English resource guide shown inside the Member Portal')
     audience = models.CharField(
         max_length=20,
         choices=MemberAnnouncement.AUDIENCE_CHOICES,

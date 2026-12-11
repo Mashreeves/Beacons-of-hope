@@ -3,8 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Beacons of Hope — Illuminating Paths, Empowering Communities{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}Beacons of Hope is dedicated to community empowerment, inspiring stories, education, and sustainable livelihoods.{% endblock %}">
+    <title>{% block title %}{{ site_settings.seo_meta_title|default:"Beacons of Hope Network — Youth Digital Skills & Hydroponics in Kisii County" }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ site_settings.seo_meta_description|default:"Beacons of Hope Network (BoHN) is a registered CBO in Kisii County, Kenya equipping orphans and vulnerable youth aged 17 to 24 with practical digital and agricultural skills, mentorship and real income opportunities." }}{% endblock %}">
+    <meta property="og:site_name" content="{{ site_settings.site_name|default:'Beacons of Hope Network' }}">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}{{ site_settings.seo_meta_title|default:'Beacons of Hope Network — Youth Digital Skills & Hydroponics in Kisii County' }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ site_settings.seo_meta_description|default:'Beacons of Hope Network (BoHN) equips orphans and vulnerable youth aged 17 to 24 in Kisii County with practical digital and agricultural skills, mentorship and real income opportunities.' }}{% endblock %}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
 
     <!-- Fonts: Inter & Poppins -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

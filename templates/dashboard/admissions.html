@@ -65,6 +65,8 @@
                 <option value="all">All Application Statuses</option>
                 <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending Review</option>
                 <option value="accepted" {% if status_filter == 'accepted' %}selected{% endif %}>Accepted</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed ({{ completed_count|default:0 }})</option>
+                <option value="alumni" {% if status_filter == 'alumni' %}selected{% endif %}>Alumni / Graduate ({{ alumni_count|default:0 }})</option>
                 <option value="waitlisted" {% if status_filter == 'waitlisted' %}selected{% endif %}>Waitlisted</option>
                 <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Declined</option>
             </select>
@@ -139,7 +141,19 @@
                             </td>
                             <td class="px-5 py-4">
                                 <p class="font-bold text-sm text-slate-900 dark:text-white">{{ app.full_name }}</p>
-                                <p class="text-[11px] text-slate-500">{{ app.phone_whatsapp }} &bull; {{ app.age }} yrs ({{ app.get_gender_display }})</p>
+                                <p class="text-[11px] text-slate-500">
+                                    {{ app.phone_whatsapp }} &bull; {{ app.age }} yrs ({{ app.get_gender_display }}){% if app.date_of_birth %} &bull; DOB {{ app.date_of_birth|date:"Y-m-d" }}{% endif %}
+                                </p>
+                                {% if app.referred_by or app.referred_by_details %}
+                                    <p class="text-[11px] text-hope-700 dark:text-hope-400 font-medium mt-0.5">
+                                        Referred by: {{ app.referral_summary }}
+                                    </p>
+                                {% endif %}
+                                {% if app.is_under_18 %}
+                                    <span class="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold {% if app.guardian_consent %}bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300{% else %}bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300{% endif %}">
+                                        Under 18 &bull; Guardian Consent: {% if app.guardian_consent %}Yes{% else %}Pending{% endif %}
+                                    </span>
+                                {% endif %}
                             </td>
                             <td class="px-5 py-4">
                                 <p class="font-semibold text-slate-900 dark:text-white">{{ app.program.title }}</p>
@@ -151,7 +165,15 @@
                                 <span class="text-xs text-slate-700 dark:text-slate-300">{{ app.sub_county_ward }}</span>
                             </td>
                             <td class="px-5 py-4">
-                                {% if app.status == 'accepted' %}
+                                {% if app.status == 'alumni' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                                        Alumni / Graduate
+                                    </span>
+                                {% elif app.status == 'completed' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
+                                        Completed
+                                    </span>
+                                {% elif app.status == 'accepted' %}
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
                                         Accepted
                                     </span>

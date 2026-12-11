@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Donate & Support Youth — Beacons of Hope{% endblock %}
+{% block title %}Donate &amp; Support Young People — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Support free digital skills training, home-based hydroponics livelihoods, mentorship and Keep Her in School for young people in Kisii County.{% endblock %}
+{% block og_title %}Donate — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Support free digital skills training, home-based hydroponics livelihoods, mentorship and Keep Her in School for young people in Kisii County.{% endblock %}
 
 {% block content %}
 <!-- Header Hero -->
@@ -8,13 +11,13 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold ring-1 ring-emerald-300 dark:ring-emerald-800">
             <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-            100% Subsidized Education &bull; Audited Financials
+            Open &amp; Accountable Giving &bull; Kisii County
         </span>
         <h1 class="font-heading text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Invest in Kisii's Young Change-Makers
+            Support Young People in Kisii County
         </h1>
         <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Your generous gift funds laptops, high-speed fiber internet, greenhouse shade nets, and micro-drip irrigation kits for rural youth and women farmers across Kisii County.
+            Your gift helps equip orphans and vulnerable youth aged 17 to 24 with free Digital Lab training, low-cost hydroponics units, peer mentorship, mental health care and our Keep Her in School initiative.
         </p>
     </div>
 </section>
@@ -81,9 +84,15 @@
                                 {{ form.frequency }}
                             </div>
                             <div class="space-y-1">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Dedicate Gift (Optional)</label>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Dedicate to Programme (Optional)</label>
                                 {{ form.dedicated_program }}
                             </div>
+                            {% if campaigns %}
+                            <div class="sm:col-span-2 space-y-1">
+                                <label for="id_campaign" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Fundraising Initiative / Campaign (Optional)</label>
+                                {{ form.campaign }}
+                            </div>
+                            {% endif %}
                         </div>
                     </div>
 
@@ -219,6 +228,22 @@
 
         <!-- Right Side: Admin-Configured Channels & Transparency (1 Col) -->
         <div class="space-y-6">
+            {% if campaigns %}
+                {% for camp in campaigns %}
+                    <div class="p-6 rounded-3xl bg-gradient-to-br from-brand-50 to-amber-50/50 dark:from-slate-900 dark:to-slate-800 border border-brand-200 dark:border-slate-700 shadow-sm space-y-3">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-[10px] font-bold uppercase tracking-wider">
+                            <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i>
+                            Fundraising Campaign
+                        </span>
+                        <h4 class="font-heading font-bold text-lg text-slate-900 dark:text-white">{{ camp.title }}</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{{ camp.description }}</p>
+                        <button type="button" data-campaign-id="{{ camp.id }}" onclick="var sel = document.getElementById('id_campaign'); if(sel){ sel.value = this.dataset.campaignId; sel.scrollIntoView({behavior:'smooth', block:'center'}); }" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition-colors">
+                            <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                            <span>Select {{ camp.title }}</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
             {% if payment_config.has_manual_mpesa_details %}
             <!-- M-Pesa Direct Details (configured in Dashboard -> Integrations) -->
             <div class="p-6 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 shadow-sm space-y-4">

@@ -124,8 +124,8 @@ class StorySubmission(models.Model):
 class SiteSetting(models.Model):
     """Singleton configuration for branding, global controls, contact details, and limits."""
 
-    site_name = models.CharField(max_length=150, default='Beacons of Hope')
-    tagline = models.CharField(max_length=255, default='Illuminating Futures & Empowering Communities')
+    site_name = models.CharField(max_length=150, default='Beacons of Hope Network')
+    tagline = models.CharField(max_length=255, default='A community-rooted network lighting the way for young people.')
     logo_light = models.ImageField(upload_to='site/', blank=True, null=True, help_text='Logo for light backgrounds')
     logo_dark = models.ImageField(upload_to='site/', blank=True, null=True, help_text='Logo for dark backgrounds')
     favicon = models.ImageField(upload_to='site/', blank=True, null=True)
@@ -151,14 +151,19 @@ class SiteSetting(models.Model):
     youtube_url = models.URLField(blank=True)
 
     footer_text = models.TextField(
-        default='Empowering vulnerable youth, women, and marginalized groups in Kisii County through vocational training, mentorship, and sustainable community development.'
+        default='A registered charity community-based organisation (CBO) in Kisii County, Kenya equipping orphans and vulnerable youth aged 17 to 24 with practical digital and agricultural skills, mentorship and real income opportunities.'
     )
     seo_meta_title = models.CharField(
         max_length=200,
-        default='Beacons of Hope — Empowering Youth & Families in Kisii',
+        default='Beacons of Hope Network — Youth Digital Skills & Hydroponics in Kisii County',
     )
     seo_meta_description = models.TextField(
-        default='Non-profit community organization dedicated to vocational training, education, and social empowerment in Kisii, Kenya.'
+        default='Beacons of Hope Network (BoHN) equips orphans and vulnerable youth aged 17 to 24 in Kisii County with practical digital and agricultural skills, mentorship and real income opportunities.'
+    )
+    first_cohort_locations = models.TextField(
+        blank=True,
+        default='',
+        help_text='Specific sub-counties, wards or towns where the first cohorts will run. Leave blank until confirmed; hidden on the public website while empty.',
     )
     google_analytics_id = models.CharField(max_length=50, blank=True)
     donation_link = models.URLField(blank=True, default='')
@@ -376,8 +381,9 @@ class HomeSection(models.Model):
 
     SECTION_CHOICES = [
         ('about', 'About Us & Purpose'),
-        ('programs', 'Vocational Programs'),
-        ('stats', 'Impact Stats Counters'),
+        ('core_values', 'Core Values Grid'),
+        ('programs', 'Programmes & Pathways'),
+        ('stats', 'Live Platform Stats'),
         ('gallery', 'Gallery Highlights'),
         ('news', 'Chronicles & News'),
         ('testimonials', 'Voices of Impact (Testimonials)'),
@@ -547,19 +553,118 @@ class PartnerLogo(models.Model):
 
 
 class ContentPage(models.Model):
-    """Editable static content pages such as About, Programs, Terms, and Privacy."""
+    """Editable static content pages and site copy sections (Vision, Mission, Who We Are, About, etc.)."""
 
     slug = models.SlugField(unique=True, max_length=100)
     title = models.CharField(max_length=200)
-    content = models.TextField(help_text='HTML / Rich content')
+    subtitle = models.CharField(max_length=255, blank=True, default='')
+    content = models.TextField(help_text='Plain-English rich text content')
     meta_description = models.CharField(max_length=300, blank=True)
+    display_order = models.PositiveIntegerField(default=0, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['title']
+        ordering = ['display_order', 'title']
 
     def __str__(self):
         return self.title
+
+
+class CoreValue(models.Model):
+    """Admin-managed Core Values shown as a card grid on the About and Home pages."""
+
+    title = models.CharField(max_length=120)
+    description = models.CharField(max_length=300)
+    icon = models.CharField(
+        max_length=50,
+        blank=True,
+        default='heart',
+        help_text='Optional Lucide icon name (e.g. heart, users, shield-check, sparkles, lightbulb, handshake, sprout)',
+    )
+    order = models.PositiveIntegerField(default=0, db_index=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order', 'title']
+        verbose_name = 'Core Value'
+        verbose_name_plural = 'Core Values'
+        indexes = [
+            models.Index(fields=['is_active', 'order']),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class OurStoryPage(models.Model):
+    """Singleton editable Our Story page with founder profile, quote block, founding year, and timeline."""
+
+    title = models.CharField(max_length=200, default='Our Story')
+    subtitle = models.CharField(max_length=255, blank=True, default='Born from a desire to give back.')
+    founder_name = models.CharField(max_length=150, default='Evans Mosima')
+    founder_role = models.CharField(max_length=150, blank=True, default='Founder')
+    founder_photo = models.ImageField(upload_to='story/', blank=True, null=True)
+    story_content = models.TextField(blank=True, help_text='Plain-English rich text body for Our Story.')
+    closing_line = models.CharField(
+        max_length=255,
+        blank=True,
+        default='Every beacon we light helps others find their way.',
+    )
+    founding_year = models.CharField(
+        max_length=20,
+        blank=True,
+        default='',
+        help_text='Optional founding year. Leave blank until confirmed; hidden publicly while empty.',
+    )
+    featured_quote = models.TextField(
+        blank=True,
+        default='',
+        help_text="Optional short founder quote or a young person's story. Hidden publicly while empty.",
+    )
+    featured_quote_author = models.CharField(
+        max_length=150,
+        blank=True,
+        default='',
+        help_text='Attribution for the featured quote or story (optional).',
+    )
+    timeline_items = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Optional list of milestone dicts: [{"year": "2024", "title": "...", "description": "..."}]',
+    )
+    meta_description = models.CharField(max_length=300, blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Our Story Page'
+        verbose_name_plural = 'Our Story Page'
+
+    def __str__(self):
+        return f'{self.title} ({self.founder_name})'
+
+    @classmethod
+    def get_solo(cls):
+        obj = cls.objects.first()
+        if not obj:
+            obj = cls.objects.create()
+        return obj
+
+    @property
+    def valid_timeline_items(self) -> list[dict]:
+        if not isinstance(self.timeline_items, list):
+            return []
+        cleaned = []
+        for item in self.timeline_items:
+            if not isinstance(item, dict):
+                continue
+            yr = str(item.get('year') or '').strip()
+            ttl = str(item.get('title') or '').strip()
+            desc = str(item.get('description') or '').strip()
+            if yr or ttl or desc:
+                cleaned.append({'year': yr, 'title': ttl, 'description': desc})
+        return cleaned
 
 
 class NewsEvent(models.Model):

@@ -14,8 +14,11 @@
                 <a href="{% url 'about' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'about' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
                     About
                 </a>
+                <a href="{% url 'our_story' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'our_story' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    Our Story
+                </a>
                 <a href="{% url 'programs' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'programs' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
-                    Programs
+                    Programmes
                 </a>
                 <a href="{% url 'volunteers:list' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if 'volunteer' in request.resolver_match.url_name %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
                     Volunteers
@@ -169,9 +172,13 @@
             <i data-lucide="info" class="w-5 h-5"></i>
             About Us
         </a>
+        <a href="{% url 'our_story' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if request.resolver_match.url_name == 'our_story' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+            Our Story
+        </a>
         <a href="{% url 'programs' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if request.resolver_match.url_name == 'programs' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
             <i data-lucide="compass" class="w-5 h-5"></i>
-            Programs & Sessions
+            Programmes &amp; Tracks
         </a>
         <a href="{% url 'volunteers:list' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if 'volunteer' in request.resolver_match.url_name %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
             <i data-lucide="heart-handshake" class="w-5 h-5"></i>

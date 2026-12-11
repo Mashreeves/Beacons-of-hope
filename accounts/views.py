@@ -582,10 +582,13 @@ class UserPortalView(ApprovedUserRequiredMixin, View):
 
         user = request.user
         active_tab = (request.GET.get('tab') or 'overview').strip().lower()
-        if active_tab not in ('overview', 'announcements', 'events', 'resources', 'activity', 'donations', 'notifications', 'contact', 'profile'):
+        if active_tab not in ('overview', 'alumni', 'announcements', 'events', 'resources', 'activity', 'donations', 'notifications', 'contact', 'profile'):
             active_tab = 'overview'
 
         allowed_audiences = get_user_allowed_audiences(user)
+        is_alumni_member = MemberAnnouncement.AUDIENCE_ALUMNI in allowed_audiences
+        if active_tab == 'alumni' and not is_alumni_member:
+            active_tab = 'overview'
 
         # 1. Announcements & Read State
         ann_qs = MemberAnnouncement.visible_for_user_queryset(user)
@@ -701,6 +704,35 @@ class UserPortalView(ApprovedUserRequiredMixin, View):
             notif_qs = notif_qs.filter(is_read=False)
         my_notifications = list(notif_qs[:30])
 
+        # 6b. Alumni 90-Day After-Training Support (strictly gated to alumni audience)
+        alumni_announcements = []
+        alumni_resources = []
+        alumni_support_window = None
+        if is_alumni_member:
+            alumni_announcements = list(ann_qs.filter(audience=MemberAnnouncement.AUDIENCE_ALUMNI)[:20])
+            for ann in alumni_announcements:
+                ann.is_read_by_me = ann.id in read_ids
+            alumni_resources = list(
+                MemberResource.visible_for_user_queryset(user)
+                .filter(audience=MemberAnnouncement.AUDIENCE_ALUMNI)[:30]
+            )
+            alumni_start = getattr(profile, 'alumni_since', None)
+            if not alumni_start:
+                for tr_app in my_trainee_apps:
+                    if tr_app.status == TraineeApplication.STATUS_ALUMNI and tr_app.graduated_at:
+                        alumni_start = tr_app.graduated_at
+                        break
+            if alumni_start:
+                elapsed = max(0, (timezone.now().date() - alumni_start.date()).days)
+                remaining = max(0, 90 - elapsed)
+                alumni_support_window = {
+                    'started_at': alumni_start,
+                    'days_elapsed': elapsed,
+                    'days_remaining': remaining,
+                    'is_within_90_days': elapsed <= 90,
+                    'progress_pct': min(100, int((elapsed / 90) * 100)),
+                }
+
         # 7. FAQs & Notification Preferences
         faqs = FAQ.objects.filter(is_active=True).order_by('category', 'order', 'id')
         notif_prefs, _ = UserNotificationPreference.objects.get_or_create(user=user)
@@ -710,6 +742,10 @@ class UserPortalView(ApprovedUserRequiredMixin, View):
             'form': form,
             'active_tab': active_tab,
             'allowed_audiences': allowed_audiences,
+            'is_alumni_member': is_alumni_member,
+            'alumni_announcements': alumni_announcements,
+            'alumni_resources': alumni_resources,
+            'alumni_support_window': alumni_support_window,
             'announcements_list': announcements_list,
             'latest_announcements': latest_announcements,
             'unread_announcements_count': unread_announcements_count,

@@ -261,6 +261,48 @@
         </div>
     </div>
 
+    <!-- Fundraising Campaigns Manager (Title & Description Only — No Invented Targets) -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="heart-handshake" class="w-5 h-5 text-brand-500"></i>
+                    <span>Fundraising Campaigns ({{ campaigns|length }})</span>
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Manage active fundraising initiatives shown on the Donate page (title and description only, no invented target figures).
+                </p>
+            </div>
+        </div>
+
+        <form method="POST" class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_campaign">
+            <input type="text" name="campaign_title" required placeholder="New campaign title (e.g. Keep Her in School)" class="md:col-span-4 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <input type="text" name="campaign_description" required placeholder="Plain-English description of what this campaign supports..." class="md:col-span-6 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <button type="submit" class="md:col-span-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">+ Add Campaign</button>
+        </form>
+
+        <div class="space-y-3">
+            {% for camp in campaigns %}
+                <form method="POST" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3 items-center text-xs">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_campaign">
+                    <input type="hidden" name="campaign_id" value="{{ camp.id }}">
+                    <input type="text" name="campaign_title" value="{{ camp.title }}" required class="md:col-span-3 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">
+                    <input type="text" name="campaign_description" value="{{ camp.description }}" required class="md:col-span-6 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <label class="md:col-span-1 inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+                        <input type="checkbox" name="campaign_is_active" {% if camp.is_active %}checked{% endif %} class="rounded text-emerald-600">
+                        <span>Active</span>
+                    </label>
+                    <button type="submit" class="md:col-span-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-[11px]">Save</button>
+                </form>
+            {% empty %}
+                <p class="text-xs text-slate-400 text-center py-2">No fundraising campaigns created yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
     <!-- Admin-only Recent Payment Errors Panel (Latest 20) -->
     <div id="paymentErrorsPanel" class="bg-white dark:bg-slate-900 rounded-3xl border border-rose-200/80 dark:border-rose-900/60 shadow-sm overflow-hidden">
         <div class="p-5 border-b border-rose-100 dark:border-rose-900/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-rose-50/50 dark:bg-rose-950/20">

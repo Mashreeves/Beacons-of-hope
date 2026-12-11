@@ -11,6 +11,7 @@ from .models import Profile
 TYPE_GROUP_NAMES = {
     Profile.TYPE_SUPPORTER: 'User / Supporter',
     Profile.TYPE_STUDENT: 'Student / Trainee',
+    Profile.TYPE_ALUMNI: 'Alumni / Graduate',
     Profile.TYPE_VOLUNTEER: 'Volunteer',
     Profile.TYPE_MENTOR: 'Mentor',
     Profile.TYPE_INTERN: 'Intern',
@@ -21,6 +22,7 @@ TYPE_GROUP_NAMES = {
 TYPE_DISPLAY_INTEREST = {
     Profile.TYPE_SUPPORTER: 'User / Supporter',
     Profile.TYPE_STUDENT: 'Trainee',
+    Profile.TYPE_ALUMNI: 'Alumni / Graduate',
     Profile.TYPE_VOLUNTEER: 'Volunteer',
     Profile.TYPE_MENTOR: 'Mentor',
     Profile.TYPE_INTERN: 'Intern',
@@ -36,6 +38,8 @@ def normalize_user_type_code(raw: str) -> str:
         return Profile.TYPE_UNASSIGNED
     if val in ('user', 'member', 'user / supporter', 'general', 'supporter_user', 'supporter'):
         return Profile.TYPE_SUPPORTER
+    if val in ('alumni', 'graduate', 'alumni / graduate', 'alumni/graduate'):
+        return Profile.TYPE_ALUMNI
     if val in ('student', 'trainee', 'trainee / student', 'student / trainee', 'learner', 'cohort'):
         return Profile.TYPE_STUDENT
     if val in ('mentor', 'industry mentor', 'technical mentor'):
@@ -354,7 +358,11 @@ def place_user(
             if program and st_app.program_id != program.id and not cohort:
                 st_app.program = program
                 update_f.append('program')
-            if is_approved_user and st_app.status != TraineeApplication.STATUS_ACCEPTED:
+            if is_approved_user and st_app.status not in (
+                TraineeApplication.STATUS_ACCEPTED,
+                TraineeApplication.STATUS_COMPLETED,
+                TraineeApplication.STATUS_ALUMNI,
+            ):
                 st_app.status = TraineeApplication.STATUS_ACCEPTED
                 st_app.reviewed_at = st_app.reviewed_at or now
                 st_app.reviewed_by = st_app.reviewed_by or actor
@@ -1815,6 +1823,11 @@ def transition_application_status(
             'approve': TraineeApplication.STATUS_ACCEPTED,
             'approved': TraineeApplication.STATUS_ACCEPTED,
             'accepted': TraineeApplication.STATUS_ACCEPTED,
+            'completed': TraineeApplication.STATUS_COMPLETED,
+            'complete': TraineeApplication.STATUS_COMPLETED,
+            'alumni': TraineeApplication.STATUS_ALUMNI,
+            'graduate': TraineeApplication.STATUS_ALUMNI,
+            'alumni_graduate': TraineeApplication.STATUS_ALUMNI,
             'reject': TraineeApplication.STATUS_REJECTED,
             'rejected': TraineeApplication.STATUS_REJECTED,
             'declined': TraineeApplication.STATUS_REJECTED,
@@ -1826,7 +1839,11 @@ def transition_application_status(
             'pending': TraineeApplication.STATUS_PENDING,
         }
         canonical_status = status_map.get(raw_target, raw_target)
-        is_accept = canonical_status == TraineeApplication.STATUS_ACCEPTED
+        is_accept = canonical_status in (
+            TraineeApplication.STATUS_ACCEPTED,
+            TraineeApplication.STATUS_COMPLETED,
+            TraineeApplication.STATUS_ALUMNI,
+        )
         is_negative = canonical_status in (TraineeApplication.STATUS_REJECTED, TraineeApplication.STATUS_WITHDRAWN, TraineeApplication.STATUS_WAITLISTED)
     elif isinstance(record, VolunteerApplication):
         status_map = {
@@ -1906,8 +1923,11 @@ def transition_application_status(
         if hasattr(record, 'append_internal_note'):
             record.append_internal_note(actor_name, feedback)
 
-    # Handle Student Cohort Assignment & Seat Count Sync
+    # Handle Student Cohort Assignment, Graduation Timestamp & Seat Count Sync
     if isinstance(record, TraineeApplication):
+        if canonical_status in (TraineeApplication.STATUS_COMPLETED, TraineeApplication.STATUS_ALUMNI):
+            if not record.graduated_at:
+                record.graduated_at = now
         if cohort:
             if isinstance(cohort, (int, str)) and str(cohort).isdigit():
                 cohort = Cohort.objects.filter(pk=int(cohort)).first()
@@ -2016,6 +2036,32 @@ def transition_application_status(
             if grp_name:
                 grp, _ = Group.objects.get_or_create(name=grp_name)
                 target_user.groups.add(grp)
+
+            # Unlock Alumni / Graduate 90-day support in Member Portal when TraineeApplication becomes Alumni
+            if isinstance(record, TraineeApplication) and canonical_status == TraineeApplication.STATUS_ALUMNI:
+                prof.refresh_from_db()
+                alumni_updates = []
+                if not prof.is_alumni:
+                    prof.is_alumni = True
+                    alumni_updates.append('is_alumni')
+                if not prof.alumni_since:
+                    prof.alumni_since = record.graduated_at or now
+                    alumni_updates.append('alumni_since')
+                if alumni_updates:
+                    prof.save(update_fields=alumni_updates + ['updated_at'])
+                alumni_grp, _ = Group.objects.get_or_create(name=TYPE_GROUP_NAMES[Profile.TYPE_ALUMNI])
+                target_user.groups.add(alumni_grp)
+                Notification.objects.create(
+                    recipient=target_user,
+                    title='90-Day After-Training Support Unlocked',
+                    message=(
+                        'Congratulations on becoming a Beacons of Hope Network Alumni / Graduate! '
+                        'Your 90-day after-training support resources, career clinics and shared opportunities '
+                        'are now unlocked in the Member Portal.'
+                    ),
+                    link_url='/accounts/portal/?tab=alumni',
+                    notification_type=Notification.TYPE_SUCCESS,
+                )
 
         elif is_negative and mapped_user_type:
             # If rejected/withdrawn/waitlisted, check if they have any other accepted application of this type;
@@ -2504,4 +2550,155 @@ def process_application_reminders_and_escalations(
         'applicant_reminders': applicant_reminders,
         'expired_invitations': expired_invitations,
         'dry_run': dry_run,
+    }
+
+
+@transaction.atomic
+def promote_graduate_to_mentor(
+    application,
+    *,
+    actor: User | None = None,
+    request=None,
+) -> dict:
+    """
+    Promote a Completed or Alumni/Graduate trainee directly from their graduate record
+    into a Peer Mentor role, preserving their Student/Alumni record, adding the Mentor
+    group & VolunteerApplication(role='mentor') roster entry, logging to AuditLog,
+    and notifying the member.
+    """
+    from admissions.models import TraineeApplication
+    from notifications.models import Notification
+    from volunteers.models import VolunteerApplication
+
+    if not isinstance(application, TraineeApplication):
+        return {'ok': False, 'message': 'Invalid application record.'}
+
+    if application.status not in (TraineeApplication.STATUS_COMPLETED, TraineeApplication.STATUS_ALUMNI):
+        return {
+            'ok': False,
+            'message': 'Only Completed trainees or Alumni / Graduates can be promoted to Peer Mentor.',
+        }
+
+    email = (application.email or '').strip().lower()
+    target_user = application.user or match_or_link_person(email=email, phone=application.phone_whatsapp)
+    if not target_user:
+        return {
+            'ok': False,
+            'message': (
+                f'{application.full_name} does not have a linked member account yet. '
+                'Link or approve their account first, then promote them to Peer Mentor.'
+            ),
+        }
+
+    now = timezone.now()
+    if application.user_id != target_user.id:
+        application.user = target_user
+        application.save(update_fields=['user'])
+
+    prof, _ = Profile.objects.select_for_update().get_or_create(user=target_user)
+    was_already_mentor = bool(prof.is_mentor)
+
+    prof.is_student = True
+    prof.is_mentor = True
+    if application.status == TraineeApplication.STATUS_ALUMNI:
+        prof.is_alumni = True
+        if not prof.alumni_since:
+            prof.alumni_since = application.graduated_at or now
+    if prof.status != Profile.STATUS_APPROVED:
+        prof.status = Profile.STATUS_APPROVED
+        prof.approved_by = actor
+        prof.approved_at = now
+        prof._skip_status_emails = True
+
+    hist = list(prof.placement_history or [])
+    hist.append({
+        'event': 'promoted_student_to_mentor',
+        'from_application': application.reference_no,
+        'actor': actor.username if actor else 'system',
+        'at': now.isoformat(),
+    })
+    prof.placement_history = hist[-30:]
+    prof.save(
+        update_fields=[
+            'is_student', 'is_mentor', 'is_alumni', 'alumni_since',
+            'status', 'approved_by', 'approved_at', 'placement_history', 'updated_at',
+        ]
+    )
+
+    mentor_grp, _ = Group.objects.get_or_create(name=TYPE_GROUP_NAMES[Profile.TYPE_MENTOR])
+    target_user.groups.add(mentor_grp)
+    if prof.is_alumni:
+        alumni_grp, _ = Group.objects.get_or_create(name=TYPE_GROUP_NAMES[Profile.TYPE_ALUMNI])
+        target_user.groups.add(alumni_grp)
+
+    # Ensure graduate appears cleanly in the Mentors roster (/dashboard/mentors/)
+    q_m = Q(user=target_user) | (Q(email__iexact=email) if email else Q(pk__in=[]))
+    existing_mentor_rec = VolunteerApplication.objects.filter(
+        q_m,
+        application_role=VolunteerApplication.ROLE_MENTOR,
+        is_deleted=False,
+    ).first()
+    if not existing_mentor_rec:
+        from core.models import TypedOption
+        from core.taxonomy import normalize_typed_value
+        mentor_area = normalize_typed_value(
+            TypedOption.SCOPE_OPPORTUNITY_CATEGORY,
+            'ICT, Coding & Technical Mentorship',
+            field_label='Opportunity & Volunteer Category',
+            required=False,
+        ) or 'ICT, Coding & Technical Mentorship'
+        today_d = timezone.localdate()
+        VolunteerApplication.objects.create(
+            user=target_user,
+            full_name=application.full_name,
+            email=email or target_user.email or f'{target_user.username}@beaconsofhope.local',
+            phone=application.phone_whatsapp or prof.phone or '+254700000000',
+            country_of_origin='Kenya',
+            applicant_type=VolunteerApplication.TYPE_MENTOR,
+            application_role=VolunteerApplication.ROLE_MENTOR,
+            area_of_interest=mentor_area,
+            skills_summary=f'BoHN Graduate ({application.program.title}) promoted to Peer Mentor.',
+            available_start_date=today_d,
+            available_end_date=today_d + timedelta(days=365),
+            admin_notes=f'Promoted from graduate record {application.reference_no}.',
+            status=VolunteerApplication.STATUS_APPROVED,
+            reviewed_by=actor,
+            reviewed_at=now,
+        )
+
+    if hasattr(application, 'append_timeline'):
+        application.append_timeline(
+            application.status,
+            actor_name=actor.username if actor else 'System',
+            note='Promoted from Student / Graduate to Peer Mentor role.',
+        )
+        application.save(update_fields=['status_timeline'])
+
+    AuditLog.log(
+        'ALUMNI_PROMOTED_TO_MENTOR',
+        actor=actor,
+        target_model='TraineeApplication',
+        target_id=application.pk,
+        details=f'Promoted graduate {application.full_name} ({application.reference_no}, @{target_user.username}) from Student to Peer Mentor.',
+        old_values={'is_mentor': was_already_mentor},
+        new_values={'is_mentor': True, 'is_alumni': prof.is_alumni, 'user_id': target_user.pk},
+        request=request,
+    )
+
+    Notification.objects.create(
+        recipient=target_user,
+        title='You Have Been Promoted to Peer Mentor',
+        message=(
+            'Congratulations! You have been promoted to Peer Mentor at Beacons of Hope Network. '
+            'Mentor & Volunteer portal resources are now unlocked for you alongside your Alumni support.'
+        ),
+        link_url='/accounts/portal/?tab=overview',
+        notification_type=Notification.TYPE_SUCCESS,
+    )
+
+    return {
+        'ok': True,
+        'user': target_user,
+        'already_mentor': was_already_mentor,
+        'message': f'{application.full_name} (@{target_user.username}) has been promoted to Peer Mentor.',
     }

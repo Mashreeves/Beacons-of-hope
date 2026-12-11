@@ -11,11 +11,13 @@ from core.models import (
     AuditLog,
     Category,
     ContentPage,
+    CoreValue,
     FAQ,
     HeroSlide,
     HomeSection,
     ImpactStat,
     NewsEvent,
+    OurStoryPage,
     PartnerLogo,
     SiteSetting,
     Story,
@@ -48,6 +50,27 @@ class HomeView(TemplateView):
         sections_dict.update(HomeSection.get_visibility_map())
         context['sections'] = sections_dict
 
+        # Admin-managed ContentPage sections loaded in a single query
+        needed_slugs = ['vision', 'mission', 'who-we-are', 'about', 'where-we-work', 'what-we-do', 'our-beneficiaries']
+        pages_by_slug = ContentPage.objects.in_bulk(needed_slugs, field_name='slug')
+        context['content_sections'] = {
+            'vision': pages_by_slug.get('vision'),
+            'mission': pages_by_slug.get('mission'),
+            'who_we_are': pages_by_slug.get('who-we-are'),
+            'about': pages_by_slug.get('about'),
+            'where_we_work': pages_by_slug.get('where-we-work'),
+            'what_we_do': pages_by_slug.get('what-we-do'),
+            'our_beneficiaries': pages_by_slug.get('our-beneficiaries'),
+        }
+        context['our_story_page'] = OurStoryPage.get_solo()
+
+        # Managed Core Values Grid
+        context['core_values'] = (
+            list(CoreValue.objects.filter(is_active=True).order_by('order', 'title'))
+            if sections_dict.get('core_values', True)
+            else []
+        )
+
         # Active & Published Programs for the Home Page (only when enabled)
         context['home_programs'] = (
             list(Program.objects.filter(is_active=True, show_on_home=True).order_by('order', 'title')[:6])
@@ -55,12 +78,50 @@ class HomeView(TemplateView):
             else []
         )
 
-        # Dynamic Modules (evaluated only when visible)
-        context['impact_stats'] = (
-            list(ImpactStat.objects.filter(is_active=True).order_by('order'))
-            if sections_dict.get('stats')
-            else []
+        # Active Fundraising Campaigns (title & description only — no invented targets)
+        from donations.models import FundraisingCampaign
+        context['fundraising_campaigns'] = list(
+            FundraisingCampaign.objects.filter(is_active=True).order_by('order', 'title')[:3]
         )
+
+        # Real-Data-Only Stats (admin-verified ImpactStat rows OR live DB counts; never fake numbers)
+        if sections_dict.get('stats'):
+            active_custom_stats = list(ImpactStat.objects.filter(is_active=True).order_by('order'))
+            if active_custom_stats:
+                context['impact_stats'] = active_custom_stats
+                context['live_platform_stats'] = []
+            else:
+                from core.models import TypedOption
+                from partnerships.models import PartnerOrganization
+                from admissions.models import TraineeApplication
+                live_stats = []
+                prog_cnt = Program.objects.filter(is_active=True).count()
+                if prog_cnt:
+                    live_stats.append({'number': prog_cnt, 'suffix': '', 'label': 'Core Programmes', 'icon': 'compass'})
+                track_cnt = TypedOption.objects.filter(
+                    scope=TypedOption.SCOPE_PROGRAM_TRACK, is_active=True, is_deleted=False
+                ).count()
+                if track_cnt:
+                    live_stats.append({'number': track_cnt, 'suffix': '', 'label': 'Skills Training Tracks', 'icon': 'laptop'})
+                partner_cnt = PartnerOrganization.objects.filter(is_active=True).count()
+                if partner_cnt:
+                    live_stats.append({'number': partner_cnt, 'suffix': '', 'label': 'Community & Institutional Partners', 'icon': 'handshake'})
+                grad_cnt = TraineeApplication.objects.filter(
+                    status__in=[TraineeApplication.STATUS_COMPLETED, TraineeApplication.STATUS_ALUMNI],
+                    is_deleted=False,
+                ).count()
+                if grad_cnt:
+                    live_stats.append({'number': grad_cnt, 'suffix': '', 'label': 'Graduates & Alumni', 'icon': 'graduation-cap'})
+                else:
+                    val_cnt = CoreValue.objects.filter(is_active=True).count()
+                    if val_cnt:
+                        live_stats.append({'number': val_cnt, 'suffix': '', 'label': 'Guiding Core Values', 'icon': 'heart'})
+                context['impact_stats'] = []
+                context['live_platform_stats'] = live_stats
+        else:
+            context['impact_stats'] = []
+            context['live_platform_stats'] = []
+
         context['testimonials'] = (
             list(Testimonial.objects.filter(is_active=True).order_by('order'))
             if sections_dict.get('testimonials')
@@ -73,6 +134,12 @@ class HomeView(TemplateView):
         )
         context['partner_logos'] = (
             list(PartnerLogo.objects.filter(is_active=True).order_by('order'))
+            if sections_dict.get('partners')
+            else []
+        )
+        from partnerships.models import PartnerOrganization
+        context['home_partners'] = (
+            list(PartnerOrganization.objects.filter(is_active=True).order_by('order', 'name')[:6])
             if sections_dict.get('partners')
             else []
         )
@@ -113,10 +180,33 @@ class AboutView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        page = ContentPage.objects.filter(slug='about').first()
-        context['content_page'] = page
-        context['team_members'] = TeamMember.objects.filter(is_active=True).order_by('order')
-        context['impact_stats'] = ImpactStat.objects.filter(is_active=True).order_by('order')
+        needed_slugs = ['vision', 'mission', 'who-we-are', 'about', 'where-we-work', 'our-beneficiaries']
+        pages_by_slug = ContentPage.objects.in_bulk(needed_slugs, field_name='slug')
+        context['content_page'] = pages_by_slug.get('about')
+        context['content_sections'] = {
+            'vision': pages_by_slug.get('vision'),
+            'mission': pages_by_slug.get('mission'),
+            'who_we_are': pages_by_slug.get('who-we-are'),
+            'about': pages_by_slug.get('about'),
+            'where_we_work': pages_by_slug.get('where-we-work'),
+            'our_beneficiaries': pages_by_slug.get('our-beneficiaries'),
+        }
+        context['core_values'] = list(CoreValue.objects.filter(is_active=True).order_by('order', 'title'))
+        context['our_story_page'] = OurStoryPage.get_solo()
+        context['team_members'] = list(TeamMember.objects.filter(is_active=True).order_by('order'))
+        context['impact_stats'] = list(ImpactStat.objects.filter(is_active=True).order_by('order'))
+        return context
+
+
+class OurStoryView(TemplateView):
+    """Editable Our Story page featuring founder section, quote block, and timeline."""
+
+    template_name = 'pages/our_story.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['story_page'] = OurStoryPage.get_solo()
+        context['content_page'] = ContentPage.objects.filter(slug='our-story').first()
         return context
 
 

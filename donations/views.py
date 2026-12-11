@@ -36,6 +36,7 @@ from .gateways import (
 )
 from .models import (
     Donation,
+    FundraisingCampaign,
     MpesaTransaction,
     PaymentIntegrationConfig,
     RecurringDonationPlan,
@@ -211,6 +212,7 @@ class DonateView(View):
             'active_payment_choices': getattr(form, 'active_payment_choices', []),
             'is_admin_viewer': _is_admin_user(getattr(request, 'user', None)) if request else False,
             'programs': Program.objects.filter(is_active=True).order_by('order'),
+            'campaigns': FundraisingCampaign.objects.filter(is_active=True).order_by('order', 'title'),
             'recent_donations': Donation.objects.filter(status=Donation.STATUS_COMPLETED).order_by('-confirmed_at', '-created_at')[:6],
             'debug_mode': bool(getattr(settings, 'DEBUG', False)),
         }
@@ -236,6 +238,11 @@ class DonateView(View):
             profile = getattr(request.user, 'profile', None)
             if profile and profile.phone:
                 initial['mpesa_phone'] = profile.phone
+        campaign_slug = (request.GET.get('campaign') or '').strip()
+        if campaign_slug:
+            selected_campaign = FundraisingCampaign.objects.filter(slug=campaign_slug, is_active=True).first()
+            if selected_campaign:
+                initial['campaign'] = selected_campaign
         form = DonationForm(initial=initial)
         return render(request, self.template_name, self._base_context(form, request=request))
 
@@ -1386,6 +1393,28 @@ def dashboard_donations_view(request):
     _purge_auto_expired_payment_errors(request)
     payment_config = PaymentIntegrationConfig.get_solo()
     doc_form = TransparencyDocumentForm()
+    if request.method == 'POST' and request.POST.get('action') == 'save_campaign':
+        camp_id = (request.POST.get('campaign_id') or '').strip()
+        c_title = (request.POST.get('campaign_title') or '').strip()
+        c_desc = (request.POST.get('campaign_description') or '').strip()
+        c_active = request.POST.get('campaign_is_active') == 'on'
+        if not c_title or not c_desc:
+            messages.error(request, 'Please provide both a campaign title and description.')
+            return redirect('dashboard:donations')
+        if camp_id.isdigit():
+            camp = get_object_or_404(FundraisingCampaign, pk=int(camp_id))
+            camp.title = c_title[:200]
+            camp.description = c_desc
+            camp.is_active = c_active
+            camp.save()
+            AuditLog.log('CAMPAIGN_UPDATED', actor=request.user, target_model='FundraisingCampaign', target_id=camp.pk, details=camp.title, request=request)
+            messages.success(request, f'Campaign "{camp.title}" updated.')
+        else:
+            camp = FundraisingCampaign.objects.create(title=c_title[:200], description=c_desc, is_active=True)
+            AuditLog.log('CAMPAIGN_CREATED', actor=request.user, target_model='FundraisingCampaign', target_id=camp.pk, details=camp.title, request=request)
+            messages.success(request, f'Campaign "{camp.title}" created.')
+        return redirect('dashboard:donations')
+
     if request.method == 'POST' and request.POST.get('action') == 'upload_doc':
         doc_form = TransparencyDocumentForm(request.POST, request.FILES)
         direct_doc_key = None
@@ -1427,6 +1456,7 @@ def dashboard_donations_view(request):
     page_obj = paginator.get_page(request.GET.get('page'))
 
     documents = TransparencyDocument.objects.all().order_by('-published_date')
+    campaigns = FundraisingCampaign.objects.all().order_by('order', 'title')
 
     error_base_qs = MpesaTransaction.objects.filter(
         status__in=[
@@ -1444,6 +1474,7 @@ def dashboard_donations_view(request):
     return render(request, 'dashboard/donations.html', {
         'page_obj': page_obj,
         'documents': documents,
+        'campaigns': campaigns,
         'doc_category_suggestions': get_suggestions_for_scope(TypedOption.SCOPE_DOCUMENT_CATEGORY),
         'last_payment_errors': last_payment_errors,
         'total_payment_errors_count': total_payment_errors_count,

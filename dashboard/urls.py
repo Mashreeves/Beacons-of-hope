@@ -35,6 +35,7 @@ urlpatterns = [
     path('admissions/', admissions_views.dashboard_admissions_view, name='admissions'),
     path('admissions/<int:application_id>/', admissions_views.dashboard_application_detail_view, name='admissions_detail'),
     path('admissions/<int:application_id>/status/', admissions_views.dashboard_application_status_update, name='admissions_status_update'),
+    path('admissions/<int:application_id>/promote-mentor/', admissions_views.dashboard_promote_graduate_to_mentor, name='admissions_promote_mentor'),
     path('admissions/export/csv/', admissions_views.export_admissions_csv, name='admissions_export_csv'),
 
     # Volunteers & Mentors (Phase C)

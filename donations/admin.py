@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import (
     Donation,
+    FundraisingCampaign,
     MpesaTransaction,
     PaymentIntegrationConfig,
     PaymentWebhookLog,
@@ -44,6 +45,14 @@ class RecurringDonationPlanAdmin(admin.ModelAdmin):
     list_display = ('donor_name', 'donor_email', 'amount', 'currency', 'payment_method', 'status', 'next_due_date')
     list_filter = ('status', 'payment_method', 'currency')
     search_fields = ('donor_name', 'donor_email', 'mpesa_phone')
+
+
+@admin.register(FundraisingCampaign)
+class FundraisingCampaignAdmin(admin.ModelAdmin):
+    list_display = ('title', 'slug', 'is_active', 'order', 'updated_at')
+    list_editable = ('is_active', 'order')
+    search_fields = ('title', 'description')
+    prepopulated_fields = {'slug': ('title',)}
 
 
 @admin.register(TransparencyDocument)

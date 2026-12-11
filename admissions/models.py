@@ -153,6 +153,8 @@ class TraineeApplication(models.Model):
     STATUS_UNDER_REVIEW = 'under_review'
     STATUS_MORE_INFO = 'more_info'
     STATUS_ACCEPTED = 'accepted'
+    STATUS_COMPLETED = 'completed'
+    STATUS_ALUMNI = 'alumni'
     STATUS_WAITLISTED = 'waitlisted'
     STATUS_REJECTED = 'rejected'
     STATUS_WITHDRAWN = 'withdrawn'
@@ -162,9 +164,27 @@ class TraineeApplication(models.Model):
         (STATUS_UNDER_REVIEW, 'Under Review'),
         (STATUS_MORE_INFO, 'More Info Requested'),
         (STATUS_ACCEPTED, 'Accepted'),
+        (STATUS_COMPLETED, 'Completed'),
+        (STATUS_ALUMNI, 'Alumni / Graduate'),
         (STATUS_WAITLISTED, 'Waitlisted'),
         (STATUS_REJECTED, 'Declined'),
         (STATUS_WITHDRAWN, 'Withdrawn'),
+    ]
+
+    REF_CHURCH = 'church'
+    REF_CHIEF = 'chief_office'
+    REF_CHP = 'community_health_promoter'
+    REF_SOCIAL_WORKER = 'social_worker'
+    REF_SCHOOL = 'school'
+    REF_OTHER = 'other'
+    REFERRED_BY_CHOICES = [
+        ('', 'Select who referred you (optional)...'),
+        (REF_CHURCH, 'Church'),
+        (REF_CHIEF, "Chief's Office"),
+        (REF_CHP, 'Community Health Promoter'),
+        (REF_SOCIAL_WORKER, 'Social Worker'),
+        (REF_SCHOOL, 'School'),
+        (REF_OTHER, 'Other'),
     ]
 
     GENDER_FEMALE = 'female'
@@ -188,6 +208,11 @@ class TraineeApplication(models.Model):
     full_name = models.CharField(max_length=150)
     email = models.EmailField(blank=True, db_index=True, help_text='Optional, for automated status emails')
     phone_whatsapp = models.CharField('Phone / WhatsApp number', max_length=25)
+    date_of_birth = models.DateField(
+        null=True,
+        blank=True,
+        help_text='Date of birth used to confirm eligibility (young people aged 17 to 24 in Kisii County).',
+    )
     age = models.PositiveSmallIntegerField(help_text='Trainee age in years')
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, default=GENDER_FEMALE)
     sub_county_ward = models.CharField(
@@ -195,10 +220,47 @@ class TraineeApplication(models.Model):
         max_length=150,
         help_text='e.g. Kitutu Chache South, Bonchari, Nyaribari Chache, South Mugirango',
     )
+    guardian_name = models.CharField(
+        'Parent / Guardian Full Name',
+        max_length=150,
+        blank=True,
+        default='',
+        help_text='Required for applicants under 18.',
+    )
+    guardian_phone = models.CharField(
+        'Parent / Guardian Contact Number',
+        max_length=50,
+        blank=True,
+        default='',
+        help_text='Required for applicants under 18.',
+    )
+    guardian_consent = models.BooleanField(
+        'Parent / Guardian Consent Confirmed',
+        default=False,
+        help_text='Required for applicants under 18 confirming parent/guardian permission to participate.',
+    )
     guardian_name_contact = models.CharField(
         'Parent / Guardian / Next of Kin Contact',
         max_length=200,
+        blank=True,
+        default='',
         help_text='Name and phone number of contact person',
+    )
+    referred_by = models.CharField(
+        'Referred by',
+        max_length=40,
+        choices=REFERRED_BY_CHOICES,
+        blank=True,
+        default='',
+        db_index=True,
+        help_text='Community structure or partner that referred this young person.',
+    )
+    referred_by_details = models.CharField(
+        'Referrer Name / Organisation / Details',
+        max_length=250,
+        blank=True,
+        default='',
+        help_text='Name of church, school, chief, community health promoter, social worker, or other referrer.',
     )
     program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name='applications')
     cohort = models.ForeignKey(
@@ -234,6 +296,7 @@ class TraineeApplication(models.Model):
     internal_notes_log = models.JSONField(default=list, blank=True)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
     applied_at = models.DateTimeField(auto_now_add=True)
+    graduated_at = models.DateTimeField(null=True, blank=True, help_text='Timestamp when trainee completed or became Alumni/Graduate.')
     reviewed_at = models.DateTimeField(null=True, blank=True)
     reviewed_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_trainees',
@@ -255,6 +318,22 @@ class TraineeApplication(models.Model):
 
     def __str__(self):
         return f'{self.reference_no} — {self.full_name} ({self.program.title})'
+
+    @property
+    def is_under_18(self) -> bool:
+        return bool(self.age is not None and self.age < 18)
+
+    @property
+    def is_graduate_or_alumni(self) -> bool:
+        return self.status in (self.STATUS_COMPLETED, self.STATUS_ALUMNI)
+
+    @property
+    def referral_summary(self) -> str:
+        base = self.get_referred_by_display() if self.referred_by else ''
+        details = (self.referred_by_details or '').strip()
+        if base and details:
+            return f'{base} — {details}'
+        return base or details or 'Direct / Not specified'
 
     @property
     def application_type_key(self) -> str:

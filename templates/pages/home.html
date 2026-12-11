@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ site_settings.seo_meta_title|default:"Beacons of Hope — Illuminating Paths & Empowering Communities" }}{% endblock %}
+{% block title %}{{ site_settings.seo_meta_title|default:"Beacons of Hope Network — Youth Digital Skills & Hydroponics in Kisii County" }}{% endblock %}
+{% block meta_description %}{{ site_settings.seo_meta_description|default:"Beacons of Hope Network (BoHN) equips orphans and vulnerable youth aged 17 to 24 in Kisii County with practical digital and agricultural skills, mentorship and real income opportunities." }}{% endblock %}
+{% block og_title %}{{ site_settings.seo_meta_title|default:"Beacons of Hope Network — Youth Digital Skills & Hydroponics in Kisii County" }}{% endblock %}
+{% block og_description %}{{ site_settings.seo_meta_description|default:"Beacons of Hope Network (BoHN) equips orphans and vulnerable youth aged 17 to 24 in Kisii County with practical digital and agricultural skills, mentorship and real income opportunities." }}{% endblock %}
 
 {% block content %}
 <!-- 1. DYNAMIC HERO SLIDER SECTION -->
@@ -59,9 +62,9 @@
             </div>
         {% empty %}
             <!-- Fallback Static Hero if no slides exist -->
-            <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-                <h1 class="font-heading text-4xl sm:text-6xl font-extrabold text-white">Lighting the Way to Dignity & Self-Reliance</h1>
-                <p class="text-lg text-slate-300 mt-4 max-w-2xl mx-auto">Empowering youth and vulnerable families across Kisii County through vocational training and community mentorship.</p>
+            <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-5">
+                <h1 class="font-heading text-4xl sm:text-6xl font-extrabold text-white">{{ site_settings.site_name|default:"Beacons of Hope Network" }}</h1>
+                <p class="text-lg text-slate-200 mt-4 max-w-2xl mx-auto">{{ site_settings.tagline|default:"A community-rooted network lighting the way for young people." }}</p>
             </div>
         {% endfor %}
 
@@ -84,45 +87,116 @@
     </div>
 </section>
 
-<!-- 2. IMPACT STATS SECTION (Configurable via Dashboard) -->
-{% if sections.stats and impact_stats %}
-<section class="py-12 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {% for stat in impact_stats %}
-                <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center shadow-sm hover:border-brand-500 transition-all">
-                    <div class="w-10 h-10 rounded-2xl bg-brand-100 dark:bg-brand-950 text-brand-600 mx-auto flex items-center justify-center mb-3">
-                        <i data-lucide="{{ stat.icon|default:'award' }}" class="w-5 h-5"></i>
-                    </div>
-                    <p class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
-                        {{ stat.number }}{{ stat.suffix }}
+<!-- 1B. WHO WE ARE + VISION & MISSION (Admin-Editable via ContentPage) -->
+{% if sections.about and content_sections.who_we_are %}
+<section class="py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div class="lg:col-span-7 space-y-4">
+                <span class="text-xs font-bold tracking-widest uppercase text-brand-600 dark:text-brand-400">
+                    {{ site_settings.site_name|default:"Beacons of Hope Network" }}
+                </span>
+                <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                    {{ content_sections.who_we_are.title }}
+                </h2>
+                {% if content_sections.who_we_are.subtitle %}
+                    <p class="text-base sm:text-lg italic font-medium text-brand-700 dark:text-brand-400">
+                        {{ content_sections.who_we_are.subtitle }}
                     </p>
-                    <p class="mt-1 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
-                        {{ stat.label }}
-                    </p>
+                {% endif %}
+                <div class="prose prose-slate dark:prose-invert max-w-none text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {{ content_sections.who_we_are.content|rich_html }}
                 </div>
-            {% endfor %}
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                    <a href="{% url 'about' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm transition-colors">
+                        <span>About Us &amp; How We Work</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                    <a href="{% url 'our_story' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition-colors">
+                        <i data-lucide="book-open" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                        <span>Read Our Story</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-5">
+                {% if content_sections.vision and content_sections.vision.content %}
+                    <div class="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-hope-50 to-emerald-50/40 dark:from-slate-800 dark:to-slate-800/60 border border-hope-200/70 dark:border-slate-700 space-y-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-hope-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </span>
+                            <h3 class="font-heading text-lg font-bold text-slate-900 dark:text-white">{{ content_sections.vision.title }}</h3>
+                        </div>
+                        <div class="prose prose-sm prose-slate dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 leading-relaxed">
+                            {{ content_sections.vision.content|rich_html }}
+                        </div>
+                    </div>
+                {% endif %}
+                {% if content_sections.mission and content_sections.mission.content %}
+                    <div class="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-brand-50 to-amber-50/40 dark:from-slate-800 dark:to-slate-800/60 border border-brand-200/70 dark:border-slate-700 space-y-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="target" class="w-4 h-4"></i>
+                            </span>
+                            <h3 class="font-heading text-lg font-bold text-slate-900 dark:text-white">{{ content_sections.mission.title }}</h3>
+                        </div>
+                        <div class="prose prose-sm prose-slate dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 leading-relaxed">
+                            {{ content_sections.mission.content|rich_html }}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
         </div>
     </div>
 </section>
 {% endif %}
 
-<!-- 2B. VOCATIONAL & LEARNING PROGRAMS SECTION -->
+<!-- 1C. CORE VALUES CARD GRID (Admin-Editable) -->
+{% if sections.core_values and core_values %}
+    {% include "partials/_core_values_grid.html" %}
+{% endif %}
+
+<!-- 2. REAL-DATA STATS SECTION (Admin-Verified ImpactStats or Live DB Counts Only) -->
+{% if sections.stats %}
+    {% if impact_stats or live_platform_stats %}
+    <section class="py-12 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                {% for stat in impact_stats|default:live_platform_stats %}
+                    <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center shadow-sm hover:border-brand-500 transition-all">
+                        <div class="w-10 h-10 rounded-2xl bg-brand-100 dark:bg-brand-950 text-brand-600 mx-auto flex items-center justify-center mb-3">
+                            <i data-lucide="{{ stat.icon|default:'award' }}" class="w-5 h-5"></i>
+                        </div>
+                        <p class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                            {{ stat.number }}{{ stat.suffix }}
+                        </p>
+                        <p class="mt-1 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+                            {{ stat.label }}
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+{% endif %}
+
+<!-- 2B. WHAT WE DO — PROGRAMMES SECTION -->
 {% if sections.programs and home_programs %}
 <section class="py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-                <span class="text-xs font-bold tracking-widest uppercase text-brand-600 dark:text-brand-400">Learning Pathways</span>
+                <span class="text-xs font-bold tracking-widest uppercase text-brand-600 dark:text-brand-400">
+                    {{ content_sections.what_we_do.title|default:"What We Do" }}
+                </span>
                 <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-                    Practical Skills &amp; Smart Agriculture Programs
+                    {{ content_sections.what_we_do.subtitle|default:"Practical skills. Real work. Lasting livelihoods." }}
                 </h2>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-                    Subsidized, hands-on training programs equipping youth and farmers in Kisii County with market-ready skills.
-                </p>
             </div>
             <a href="{% url 'programs:list' %}" class="inline-flex items-center gap-2 text-sm font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 transition-colors">
-                <span>Explore all programs</span>
+                <span>Explore all programmes</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </a>
         </div>
@@ -134,9 +208,11 @@
                         {% if program.cover_image %}
                             <div class="h-44 overflow-hidden bg-slate-200 dark:bg-slate-800 relative">
                                 <img src="{{ program.display_cover_url }}" width="640" height="360" alt="{{ program.title }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold backdrop-blur-sm">
-                                    {{ program.get_track_display }}
-                                </span>
+                                {% if program.get_track_display %}
+                                    <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold backdrop-blur-sm">
+                                        {{ program.get_track_display }}
+                                    </span>
+                                {% endif %}
                             </div>
                         {% endif %}
                         <div class="p-6 space-y-3">
@@ -144,34 +220,64 @@
                                 <div class="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
                                     <i data-lucide="{{ program.icon_name|default:'graduation-cap' }}" class="w-5 h-5"></i>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-hope-50 dark:bg-hope-950 text-hope-700 dark:text-hope-300 border border-hope-200 dark:border-hope-800">
-                                    {{ program.tuition_status }}
-                                </span>
+                                {% if program.tuition_status %}
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-hope-50 dark:bg-hope-950 text-hope-700 dark:text-hope-300 border border-hope-200 dark:border-hope-800">
+                                        {{ program.tuition_status }}
+                                    </span>
+                                {% endif %}
                             </div>
                             <h3 class="font-heading text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                                 <a href="{{ program.get_absolute_url }}">{{ program.title }}</a>
                             </h3>
                             {% if program.tagline %}
-                                <p class="text-xs font-semibold text-brand-600 dark:text-brand-400 line-clamp-1">{{ program.tagline }}</p>
+                                <p class="text-xs font-semibold text-brand-600 dark:text-brand-400 line-clamp-2">{{ program.tagline }}</p>
                             {% endif %}
                             <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
                                 {{ program.summary|striptags|truncatechars:180 }}
                             </p>
                         </div>
                     </div>
-                    <div class="px-6 pb-6 pt-3 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between text-xs">
-                        <span class="text-slate-500 font-medium flex items-center gap-1">
-                            <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
-                            {{ program.duration }}
-                        </span>
-                        <a href="{{ program.get_absolute_url }}" class="font-bold text-brand-600 dark:text-brand-400 inline-flex items-center gap-1 hover:underline">
-                            <span>View Program</span>
+                    <div class="px-6 pb-6 pt-3 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between text-xs gap-2">
+                        {% if program.duration %}
+                            <span class="text-slate-500 font-medium flex items-center gap-1 truncate">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                <span class="truncate">{{ program.duration }}</span>
+                            </span>
+                        {% else %}
+                            <span class="text-slate-500 font-medium flex items-center gap-1 truncate">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                <span class="truncate">{{ program.location|default:"Kisii County, Kenya" }}</span>
+                            </span>
+                        {% endif %}
+                        <a href="{{ program.get_absolute_url }}" class="font-bold text-brand-600 dark:text-brand-400 inline-flex items-center gap-1 hover:underline shrink-0">
+                            <span>View Programme</span>
                             <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                         </a>
                     </div>
                 </div>
             {% endfor %}
         </div>
+
+        {% if fundraising_campaigns %}
+            <div class="pt-4 grid grid-cols-1 gap-6">
+                {% for camp in fundraising_campaigns %}
+                    <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-emerald-50 via-white to-brand-50/60 dark:from-slate-800/80 dark:via-slate-900 dark:to-slate-800/60 border border-emerald-200/80 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div class="space-y-2 max-w-2xl">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                                <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i>
+                                Fundraising Initiative
+                            </span>
+                            <h3 class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white">{{ camp.title }}</h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ camp.description }}</p>
+                        </div>
+                        <a href="{% url 'donate' %}?campaign={{ camp.slug }}" class="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition-colors">
+                            <i data-lucide="heart" class="w-4 h-4"></i>
+                            <span>Support {{ camp.title }}</span>
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
     </div>
 </section>
 {% endif %}
@@ -279,23 +385,63 @@
 </section>
 {% endif %}
 
+<!-- 5B. COMMUNITY & INSTITUTIONAL PARTNERS -->
+{% if sections.partners and home_partners %}
+<section class="py-16 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold tracking-widest uppercase text-hope-600 dark:text-hope-400">Community &amp; Institutional Partners</span>
+                <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
+                    Working Hand in Hand Across Kisii County
+                </h2>
+            </div>
+            <a href="{% url 'partnerships:list' %}" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                <span>View all partners &amp; partner with us</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for p in home_partners %}
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-start gap-4">
+                    {% if p.logo %}
+                        <img src="{{ p.logo.url }}" alt="{{ p.name }}" loading="lazy" decoding="async" class="w-12 h-12 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0">
+                    {% else %}
+                        <div class="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-heading font-bold text-sm flex items-center justify-center shrink-0">
+                            {{ p.name|slice:":2"|upper }}
+                        </div>
+                    {% endif %}
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-hope-600 dark:text-hope-400">{{ p.get_tier_display }}</span>
+                        <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white mt-0.5">{{ p.name }}</h3>
+                        {% if p.description %}
+                            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">{{ p.description }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
 <!-- 6. CALL TO ACTION BANNER -->
 {% if sections.cta %}
 <section class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="rounded-3xl bg-gradient-to-r from-brand-600 via-amber-600 to-hope-700 text-white p-8 sm:p-14 shadow-2xl relative overflow-hidden text-center space-y-6">
         <div class="relative z-10 max-w-2xl mx-auto space-y-4">
             <h2 class="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight">
-                Be Part of the Hope Movement in Kisii
+                Light the Way for Young People in Kisii County
             </h2>
             <p class="text-sm sm:text-base text-amber-100 leading-relaxed">
-                Whether you want to learn market-ready vocational crafts, mentor upcoming youth, or partner as an employer, there is a place for you here.
+                Whether you are a young person aged 17 to 24 ready to build practical digital or hydroponics skills, a volunteer mentor, or a community partner, there is a place for you in Beacons of Hope Network.
             </p>
             <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-                <a href="{% url 'accounts:register' %}" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white text-slate-900 font-bold text-sm shadow-lg hover:bg-amber-50 transition-all">
-                    Register as a Member
+                <a href="{% url 'admissions:apply' %}" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white text-slate-900 font-bold text-sm shadow-lg hover:bg-amber-50 transition-all">
+                    Apply as a Trainee
                 </a>
-                <a href="{% url 'contact' %}" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold text-sm border border-white/25 transition-all">
-                    Contact Us
+                <a href="{% url 'partnerships:list' %}" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold text-sm border border-white/25 transition-all">
+                    Partner With Us
                 </a>
             </div>
         </div>

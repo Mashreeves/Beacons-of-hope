@@ -56,17 +56,54 @@ class ProgramListView(ListView):
         if track and track.lower() != 'all':
             candidates = resolve_filter_values(TypedOption.SCOPE_PROGRAM_TRACK, track)
             if candidates:
-                qs = qs.filter(build_iexact_filter_q('track', candidates))
+                cand_lowers = {c.strip().lower() for c in candidates if c}
+                direct_q = build_iexact_filter_q('track', candidates)
+                # Also match programmes whose additional_tracks JSON list includes the track (e.g. Digital Lab's 5 tracks)
+                extra_ids = [
+                    p.pk
+                    for p in qs
+                    if any(str(t or '').strip().lower() in cand_lowers for t in (p.additional_tracks or []))
+                ]
+                from django.db.models import Q
+                if extra_ids:
+                    qs = qs.filter(direct_q | Q(pk__in=extra_ids))
+                else:
+                    qs = qs.filter(direct_q)
         return qs
 
     def get_context_data(self, **kwargs):
+        from core.models import ContentPage
+        from donations.models import FundraisingCampaign
         context = super().get_context_data(**kwargs)
-        active_qs = Program.objects.filter(is_active=True)
+        active_programs = list(Program.objects.filter(is_active=True).order_by('order', 'title'))
         raw_track = (self.request.GET.get('track') or 'all').strip()
         context['current_track'] = raw_track
         context['current_track_values'] = [v.lower() for v in resolve_filter_values(TypedOption.SCOPE_PROGRAM_TRACK, raw_track)]
-        context['track_choices'] = get_filter_pills_for_scope(TypedOption.SCOPE_PROGRAM_TRACK, active_qs, 'track')
-        context['total_count'] = active_qs.count()
+        # Build track pills covering both primary track and additional_tracks attached to published programmes
+        used_track_lowers = set()
+        for prog in active_programs:
+            if (prog.track or '').strip():
+                used_track_lowers.add(prog.track.strip().lower())
+            for t in (prog.additional_tracks or []):
+                if str(t or '').strip():
+                    used_track_lowers.add(str(t).strip().lower())
+        track_opts = TypedOption.objects.filter(
+            scope=TypedOption.SCOPE_PROGRAM_TRACK,
+            is_active=True,
+            is_deleted=False,
+        ).order_by('display_order', 'name')
+        pills = [
+            (opt.slug, opt.name)
+            for opt in track_opts
+            if opt.name.strip().lower() in used_track_lowers
+            or (opt.legacy_code and opt.legacy_code.strip().lower() in used_track_lowers)
+        ]
+        context['track_choices'] = pills
+        context['total_count'] = len(active_programs)
+        context['what_we_do_page'] = ContentPage.objects.filter(slug='what-we-do').first()
+        context['keep_her_in_school'] = FundraisingCampaign.objects.filter(
+            slug='keep-her-in-school', is_active=True
+        ).first()
         return context
 
 

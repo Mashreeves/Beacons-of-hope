@@ -29,8 +29,13 @@
 
                 <div class="grid grid-cols-2 gap-4 text-xs border-y border-slate-100 dark:border-slate-800 py-4">
                     <div>
-                        <p class="text-slate-400 font-medium">Age & Gender</p>
-                        <p class="font-bold text-slate-900 dark:text-white text-sm mt-0.5">{{ application.age }} Years &bull; {{ application.get_gender_display }}</p>
+                        <p class="text-slate-400 font-medium">Age, DOB &amp; Gender</p>
+                        <p class="font-bold text-slate-900 dark:text-white text-sm mt-0.5">
+                            {{ application.age }} Years &bull; {{ application.get_gender_display }}
+                        </p>
+                        {% if application.date_of_birth %}
+                            <p class="text-[11px] text-slate-500 mt-0.5">Born: {{ application.date_of_birth|date:"F d, Y" }}</p>
+                        {% endif %}
                     </div>
                     <div>
                         <p class="text-slate-400 font-medium">Phone / WhatsApp</p>
@@ -41,12 +46,27 @@
                         <p class="font-semibold text-slate-800 dark:text-slate-200 mt-0.5">{{ application.email|default:"None provided" }}</p>
                     </div>
                     <div>
-                        <p class="text-slate-400 font-medium">Sub-County & Ward</p>
+                        <p class="text-slate-400 font-medium">Sub-County &amp; Ward</p>
                         <p class="font-semibold text-slate-800 dark:text-slate-200 mt-0.5">{{ application.sub_county_ward }}</p>
                     </div>
-                    <div class="col-span-2">
+                    <div>
+                        <p class="text-slate-400 font-medium">Referred By</p>
+                        <p class="font-semibold text-hope-700 dark:text-hope-400 mt-0.5">{{ application.referral_summary }}</p>
+                    </div>
+                    <div>
                         <p class="text-slate-400 font-medium">Parent / Guardian / Next of Kin</p>
-                        <p class="font-semibold text-slate-800 dark:text-slate-200 mt-0.5">{{ application.guardian_name_contact }}</p>
+                        <p class="font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
+                            {% if application.guardian_name or application.guardian_phone %}
+                                {{ application.guardian_name }}{% if application.guardian_phone %} ({{ application.guardian_phone }}){% endif %}
+                            {% else %}
+                                {{ application.guardian_name_contact|default:"Not provided" }}
+                            {% endif %}
+                        </p>
+                        {% if application.is_under_18 or application.guardian_consent %}
+                            <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold {% if application.guardian_consent %}bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300{% else %}bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300{% endif %}">
+                                Guardian Consent: {% if application.guardian_consent %}Confirmed{% else %}Not confirmed{% endif %}
+                            </span>
+                        {% endif %}
                     </div>
                 </div>
 
@@ -83,10 +103,13 @@
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500">Current Status:</span>
-                        <span class="font-bold px-2 py-0.5 rounded-full text-[10px] {% if application.status == 'accepted' %}bg-emerald-100 text-emerald-700{% elif application.status == 'waitlisted' %}bg-purple-100 text-purple-700{% elif application.status == 'rejected' %}bg-slate-200 text-slate-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+                        <span class="font-bold px-2 py-0.5 rounded-full text-[10px] {% if application.status == 'alumni' %}bg-indigo-100 text-indigo-700{% elif application.status == 'completed' %}bg-sky-100 text-sky-700{% elif application.status == 'accepted' %}bg-emerald-100 text-emerald-700{% elif application.status == 'waitlisted' %}bg-purple-100 text-purple-700{% elif application.status == 'rejected' %}bg-slate-200 text-slate-700{% else %}bg-amber-100 text-amber-700{% endif %}">
                             {{ application.get_status_display }}
                         </span>
                     </div>
+                    {% if application.graduated_at %}
+                        <p class="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">Graduated: {{ application.graduated_at|date:"M d, Y" }}</p>
+                    {% endif %}
                     {% if application.reviewed_by %}
                         <p class="text-[11px] text-slate-400">Reviewed by @{{ application.reviewed_by.username }} on {{ application.reviewed_at|date:"M d, Y" }}</p>
                     {% endif %}
@@ -96,10 +119,12 @@
                     {% csrf_token %}
 
                     <div class="space-y-1">
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Set Decision *</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Set Decision / Lifecycle Stage *</label>
                         <select name="status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
                             <option value="pending" {% if application.status == 'pending' %}selected{% endif %}>Pending Review</option>
                             <option value="accepted" {% if application.status == 'accepted' %}selected{% endif %}>Accept Trainee</option>
+                            <option value="completed" {% if application.status == 'completed' %}selected{% endif %}>Completed Training</option>
+                            <option value="alumni" {% if application.status == 'alumni' %}selected{% endif %}>Alumni / Graduate (Unlocks 90-Day Portal Support)</option>
                             <option value="waitlisted" {% if application.status == 'waitlisted' %}selected{% endif %}>Waitlist for Next Season</option>
                             <option value="rejected" {% if application.status == 'rejected' %}selected{% endif %}>Decline Application</option>
                         </select>
@@ -127,6 +152,38 @@
                     </button>
                 </form>
             </div>
+
+            <!-- Graduate -> Peer Mentor Promotion Card -->
+            {% if application.is_graduate_or_alumni %}
+            <div class="p-6 rounded-3xl bg-gradient-to-br from-indigo-50 to-hope-50/50 dark:from-slate-900 dark:to-slate-800 border border-indigo-200 dark:border-indigo-900/60 shadow-sm space-y-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="award" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-heading font-bold text-sm text-slate-900 dark:text-white">Peer Mentorship Pathway</h4>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                            Top graduates can return as peer mentors for the next cohort while keeping their Alumni / Graduate record intact.
+                        </p>
+                    </div>
+                </div>
+
+                {% if already_mentor %}
+                    <div class="p-3 rounded-2xl bg-emerald-100/80 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>Already promoted to Mentor role</span>
+                    </div>
+                {% else %}
+                    <form method="POST" action="{% url 'dashboard:admissions_promote_mentor' application.id %}" onsubmit="return confirm('Promote {{ application.full_name|escapejs }} from Student/Graduate to Peer Mentor?');">
+                        {% csrf_token %}
+                        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>Promote Graduate to Mentor</span>
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>

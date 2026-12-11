@@ -5,11 +5,13 @@ from .models import (
     AuditLog,
     Category,
     ContentPage,
+    CoreValue,
     FAQ,
     HeroSlide,
     HomeSection,
     ImpactStat,
     NewsEvent,
+    OurStoryPage,
     PartnerLogo,
     SiteSetting,
     Story,
@@ -71,8 +73,27 @@ class PartnerLogoAdmin(admin.ModelAdmin):
 
 @admin.register(ContentPage)
 class ContentPageAdmin(admin.ModelAdmin):
-    list_display = ('title', 'slug', 'updated_at')
+    list_display = ('title', 'slug', 'display_order', 'updated_at')
+    list_editable = ('display_order',)
     prepopulated_fields = {'slug': ('title',)}
+
+
+@admin.register(CoreValue)
+class CoreValueAdmin(admin.ModelAdmin):
+    list_display = ('title', 'icon', 'order', 'is_active', 'updated_at')
+    list_editable = ('order', 'is_active')
+    search_fields = ('title', 'description')
+
+
+@admin.register(OurStoryPage)
+class OurStoryPageAdmin(admin.ModelAdmin):
+    list_display = ('title', 'founder_name', 'founding_year', 'updated_at')
+
+    def has_add_permission(self, request):
+        return not OurStoryPage.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(NewsEvent)

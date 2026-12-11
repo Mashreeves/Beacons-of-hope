@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ story_page.title|default:"Our Story" }} — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}{{ story_page.meta_description|default:site_settings.seo_meta_description }}{% endblock %}
+
+{% block content %}
+<!-- Hero Header -->
+<section class="py-16 sm:py-20 bg-gradient-to-b from-brand-50/70 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold ring-1 ring-brand-300 dark:ring-brand-800">
+                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                {{ site_settings.site_name|default:"Beacons of Hope Network" }}
+            </span>
+            {% if story_page.founding_year %}
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-hope-100 dark:bg-hope-950 text-hope-700 dark:text-hope-300 text-xs font-bold ring-1 ring-hope-300 dark:ring-hope-800">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Founded {{ story_page.founding_year }}
+                </span>
+            {% endif %}
+        </div>
+        <h1 class="font-heading text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {{ story_page.title|default:"Our Story" }}
+        </h1>
+        {% if story_page.subtitle %}
+            <p class="max-w-2xl mx-auto text-base sm:text-xl text-brand-700 dark:text-brand-400 font-medium italic">
+                {{ story_page.subtitle }}
+            </p>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Founder Profile & Narrative Section -->
+<section class="py-16 sm:py-20 bg-white dark:bg-slate-900 transition-colors">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <!-- Founder Card (4 cols) -->
+            <div class="lg:col-span-4">
+                <div class="p-6 sm:p-8 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-5 lg:sticky lg:top-28">
+                    {% if story_page.founder_photo %}
+                        <img src="{{ story_page.founder_photo.url }}"
+                             alt="{{ story_page.founder_name }}"
+                             width="320"
+                             height="320"
+                             loading="lazy"
+                             decoding="async"
+                             class="w-40 h-40 sm:w-48 sm:h-48 mx-auto rounded-3xl object-cover border-4 border-white dark:border-slate-800 shadow-lg">
+                    {% else %}
+                        <div class="w-36 h-36 mx-auto rounded-3xl bg-gradient-to-br from-brand-500 to-hope-600 text-white flex flex-col items-center justify-center shadow-lg">
+                            <span class="font-heading text-4xl font-extrabold tracking-tight">
+                                {{ story_page.founder_name|default:"EM"|slice:":2"|upper }}
+                            </span>
+                            <span class="text-[10px] uppercase tracking-widest text-amber-100 mt-1">Founder</span>
+                        </div>
+                    {% endif %}
+
+                    <div class="space-y-1">
+                        <h2 class="font-heading text-xl font-bold text-slate-900 dark:text-white">
+                            {{ story_page.founder_name|default:"Evans Mosima" }}
+                        </h2>
+                        {% if story_page.founder_role %}
+                            <p class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                                {{ story_page.founder_role }}
+                            </p>
+                        {% endif %}
+                        {% if story_page.founding_year %}
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                Est. {{ story_page.founding_year }} &bull; Kisii County, Kenya
+                            </p>
+                        {% else %}
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                Kisii County, Kenya
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-col gap-2.5">
+                        <a href="{% url 'programs:list' %}" class="w-full py-2.5 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm transition-colors">
+                            Explore Our Programmes
+                        </a>
+                        <a href="{% url 'about' %}" class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors">
+                            About &amp; Core Values
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Story Narrative (8 cols) -->
+            <div class="lg:col-span-8 space-y-8">
+                <div class="prose prose-slate dark:prose-invert max-w-none text-base sm:text-lg text-slate-700 dark:text-slate-300 leading-relaxed space-y-5">
+                    {% if story_page.story_content %}
+                        {{ story_page.story_content|rich_html }}
+                    {% elif content_page and content_page.content %}
+                        {{ content_page.content|rich_html }}
+                    {% endif %}
+                </div>
+
+                {% if story_page.closing_line %}
+                    <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-brand-50 via-amber-50/60 to-hope-50/50 dark:from-slate-800/80 dark:via-slate-800/60 dark:to-slate-900 border border-brand-200/70 dark:border-slate-700">
+                        <p class="font-heading text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug">
+                            {{ story_page.closing_line }}
+                        </p>
+                    </div>
+                {% endif %}
+
+                {# Optional Featured Quote / Young Person's Story Block (Hidden publicly until admin fills it) #}
+                {% if story_page.featured_quote %}
+                    <blockquote class="p-8 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border-l-4 border-brand-500 shadow-sm space-y-4">
+                        <i data-lucide="quote" class="w-7 h-7 text-brand-500 opacity-80"></i>
+                        <div class="text-base sm:text-lg italic text-slate-800 dark:text-slate-200 leading-relaxed">
+                            {{ story_page.featured_quote|rich_html }}
+                        </div>
+                        {% if story_page.featured_quote_author %}
+                            <footer class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                                — {{ story_page.featured_quote_author }}
+                            </footer>
+                        {% endif %}
+                    </blockquote>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+{# Timeline-Ready Milestones Section (Hidden publicly while empty; appears automatically once milestones are added) #}
+{% if story_page.valid_timeline_items %}
+<section class="py-16 sm:py-20 bg-slate-50 dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div class="text-center space-y-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-hope-600 dark:text-hope-400">Our Journey</span>
+            <h2 class="font-heading text-3xl font-extrabold text-slate-900 dark:text-white">Milestones</h2>
+        </div>
+
+        <div class="relative border-l-2 border-brand-300 dark:border-slate-700 ml-4 pl-8 space-y-8">
+            {% for item in story_page.valid_timeline_items %}
+                <div class="relative">
+                    <span class="absolute -left-[41px] top-1.5 w-4 h-4 rounded-full bg-brand-500 ring-4 ring-slate-50 dark:ring-slate-950"></span>
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1.5">
+                        {% if item.year %}
+                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
+                                {{ item.year }}
+                            </span>
+                        {% endif %}
+                        {% if item.title %}
+                            <h3 class="font-heading font-bold text-base sm:text-lg text-slate-900 dark:text-white">
+                                {{ item.title }}
+                            </h3>
+                        {% endif %}
+                        {% if item.description %}
+                            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                {{ item.description }}
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Bottom CTA -->
+<section class="py-16 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-brand-600 via-amber-600 to-hope-700 text-white text-center space-y-5 shadow-xl">
+            <h2 class="font-heading text-2xl sm:text-3xl font-extrabold">Walk With Young People in Kisii County</h2>
+            <p class="text-sm sm:text-base text-amber-100 max-w-2xl mx-auto">
+                Apply for a training cohort, volunteer as a mentor, partner with our network or support a young person’s journey.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <a href="{% url 'admissions:apply' %}" class="px-6 py-3 rounded-xl bg-white text-slate-900 font-bold text-xs sm:text-sm hover:bg-amber-50 transition-colors shadow">
+                    Apply as a Trainee
+                </a>
+                <a href="{% url 'volunteers:list' %}" class="px-6 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm border border-white/25 transition-colors">
+                    Volunteer &amp; Mentor
+                </a>
+                <a href="{% url 'donate' %}" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-colors shadow">
+                    Support Our Work
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

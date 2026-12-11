@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from django import forms
 from programs.models import Program
-from .models import Donation, PaymentIntegrationConfig, TransparencyDocument
+from .models import Donation, FundraisingCampaign, PaymentIntegrationConfig, TransparencyDocument
 from .mpesa import normalize_kenyan_phone, validate_mpesa_kes_amount
 
 
@@ -23,7 +23,7 @@ class DonationForm(forms.ModelForm):
         fields = [
             'donor_name', 'donor_email', 'donor_country', 'amount',
             'currency', 'frequency', 'payment_method', 'mpesa_phone',
-            'dedicated_program', 'donor_message',
+            'dedicated_program', 'campaign', 'donor_message',
         ]
         widgets = {
             'donor_name': forms.TextInput(attrs={
@@ -64,6 +64,9 @@ class DonationForm(forms.ModelForm):
             'dedicated_program': forms.Select(attrs={
                 'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
             }),
+            'campaign': forms.Select(attrs={
+                'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
+            }),
             'donor_message': forms.Textarea(attrs={
                 'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
                 'rows': 3,
@@ -76,6 +79,9 @@ class DonationForm(forms.ModelForm):
         self.fields['dedicated_program'].queryset = Program.objects.filter(is_active=True).order_by('order', 'title')
         self.fields['dedicated_program'].required = False
         self.fields['dedicated_program'].empty_label = 'Where Need Is Greatest (General Fund)'
+        self.fields['campaign'].queryset = FundraisingCampaign.objects.filter(is_active=True).order_by('order', 'title')
+        self.fields['campaign'].required = False
+        self.fields['campaign'].empty_label = 'No specific fundraising campaign'
 
         config = PaymentIntegrationConfig.get_solo()
         active_choices = []

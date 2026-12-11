@@ -27,11 +27,13 @@ from core.models import (
     AuditLog,
     Category,
     ContentPage,
+    CoreValue,
     FAQ,
     HeroSlide,
     HomeSection,
     ImpactStat,
     NewsEvent,
+    OurStoryPage,
     PartnerLogo,
     SiteSetting,
     Story,
@@ -136,6 +138,8 @@ class OverviewView(AdminRequiredMixin, View):
         recent_signups = User.objects.select_related('profile').order_by('-date_joined')[:6]
         recent_activity = AuditLog.objects.select_related('actor').order_by('-timestamp')[:8]
         recent_messages = ContactMessage.objects.order_by('-created_at')[:4]
+        from core.content_checklist import get_open_content_items
+        open_content_items = get_open_content_items()
 
         context = {
             'page_title': 'Overview & Operational KPIs',
@@ -156,6 +160,7 @@ class OverviewView(AdminRequiredMixin, View):
             'recent_signups': recent_signups,
             'recent_activity': recent_activity,
             'recent_messages': recent_messages,
+            'open_content_items': open_content_items,
         }
         return render(request, self.template_name, context)
 
@@ -904,6 +909,7 @@ def site_settings_view(request):
             'footer_text': setting.footer_text,
             'seo_meta_title': setting.seo_meta_title,
             'seo_meta_description': setting.seo_meta_description,
+            'first_cohort_locations': setting.first_cohort_locations,
             'google_analytics_id': setting.google_analytics_id,
             'donation_link': setting.donation_link,
             'maintenance_mode': setting.maintenance_mode,
@@ -942,6 +948,8 @@ def site_settings_view(request):
         setting.footer_text = request.POST.get('footer_text', setting.footer_text).strip()
         setting.seo_meta_title = request.POST.get('seo_meta_title', setting.seo_meta_title).strip()
         setting.seo_meta_description = request.POST.get('seo_meta_description', setting.seo_meta_description).strip()
+        if 'first_cohort_locations' in request.POST:
+            setting.first_cohort_locations = request.POST.get('first_cohort_locations', '').strip()
         setting.google_analytics_id = request.POST.get('google_analytics_id', setting.google_analytics_id).strip()
         setting.donation_link = request.POST.get('donation_link', setting.donation_link).strip()
 
@@ -1059,6 +1067,8 @@ def content_view(request):
     from programs.models import Program
 
     pages = ContentPage.objects.all()
+    core_values = CoreValue.objects.all().order_by('order', 'title')
+    our_story_page = OurStoryPage.get_solo()
     news_items = NewsEvent.objects.order_by('-published_at')
     stories = Story.objects.select_related('category', 'program').order_by('-published_date')
     submissions = StorySubmission.objects.filter(status=StorySubmission.STATUS_PENDING)
@@ -1069,16 +1079,122 @@ def content_view(request):
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        # Edit Static Page
+        # Edit Static Page / Content Section
         if action == 'edit_page':
             page_id = request.POST.get('page_id')
             page = get_object_or_404(ContentPage, pk=page_id)
             page.title = request.POST.get('title', page.title).strip()
+            if 'subtitle' in request.POST:
+                page.subtitle = request.POST.get('subtitle', '').strip()
             page.content = sanitize_rich_text(request.POST.get('content', page.content))
             page.meta_description = request.POST.get('meta_description', page.meta_description).strip()
             page.save()
             AuditLog.log("PAGE_UPDATED", actor=request.user, target_model="ContentPage", target_id=page.pk, details=f"Updated page: {page.title}", request=request)
             messages.success(request, f"Page '{page.title}' updated successfully.")
+
+        # Save Our Story Page (founder profile, photo, quote block, founding year, timeline)
+        elif action == 'save_our_story':
+            our_story_page.title = request.POST.get('story_title', our_story_page.title).strip() or 'Our Story'
+            our_story_page.subtitle = request.POST.get('story_subtitle', '').strip()
+            our_story_page.founder_name = request.POST.get('founder_name', our_story_page.founder_name).strip() or 'Evans Mosima'
+            our_story_page.founder_role = request.POST.get('founder_role', '').strip()
+            our_story_page.story_content = sanitize_rich_text(request.POST.get('story_content', our_story_page.story_content))
+            our_story_page.closing_line = request.POST.get('closing_line', '').strip()
+            our_story_page.founding_year = request.POST.get('founding_year', '').strip()
+            our_story_page.featured_quote = sanitize_rich_text(request.POST.get('featured_quote', '').strip())
+            our_story_page.featured_quote_author = request.POST.get('featured_quote_author', '').strip()
+            our_story_page.meta_description = request.POST.get('story_meta_description', '').strip()
+
+            # Parse optional timeline lines (Format: Year | Title | Description, one per line)
+            raw_timeline = request.POST.get('timeline_lines', '').strip()
+            timeline_parsed = []
+            if raw_timeline:
+                for ln in raw_timeline.splitlines():
+                    ln = ln.strip()
+                    if not ln:
+                        continue
+                    parts = [p.strip() for p in ln.split('|', 2)]
+                    if len(parts) == 3:
+                        timeline_parsed.append({'year': parts[0], 'title': parts[1], 'description': parts[2]})
+                    elif len(parts) == 2:
+                        timeline_parsed.append({'year': parts[0], 'title': parts[1], 'description': ''})
+                    else:
+                        timeline_parsed.append({'year': '', 'title': parts[0], 'description': ''})
+            our_story_page.timeline_items = timeline_parsed
+
+            if request.POST.get('remove_founder_photo') == '1' and our_story_page.founder_photo:
+                our_story_page.founder_photo.delete(save=False)
+                our_story_page.founder_photo = None
+            if request.FILES.get('founder_photo'):
+                our_story_page.founder_photo = request.FILES['founder_photo']
+
+            our_story_page.save()
+            # Keep ContentPage(slug='our-story') in sync
+            ContentPage.objects.filter(slug='our-story').update(
+                title=our_story_page.title,
+                subtitle=our_story_page.subtitle,
+                content=our_story_page.story_content,
+                meta_description=our_story_page.meta_description,
+            )
+            AuditLog.log(
+                "OUR_STORY_UPDATED",
+                actor=request.user,
+                target_model="OurStoryPage",
+                target_id=our_story_page.pk,
+                details=f"Updated Our Story page (founder={our_story_page.founder_name}, founding_year={our_story_page.founding_year or 'empty'})",
+                request=request,
+            )
+            messages.success(request, "Our Story page updated successfully.")
+
+        # Core Values Management (Add / Edit / Toggle / Delete)
+        elif action == 'add_core_value':
+            cv_title = request.POST.get('cv_title', '').strip()
+            cv_desc = request.POST.get('cv_description', '').strip()
+            cv_icon = request.POST.get('cv_icon', 'heart').strip() or 'heart'
+            try:
+                cv_order = int(request.POST.get('cv_order', core_values.count() + 1))
+            except ValueError:
+                cv_order = core_values.count() + 1
+            if cv_title and cv_desc:
+                cv = CoreValue.objects.create(
+                    title=cv_title,
+                    description=cv_desc,
+                    icon=cv_icon,
+                    order=cv_order,
+                    is_active=True,
+                )
+                AuditLog.log("CORE_VALUE_CREATED", actor=request.user, target_model="CoreValue", target_id=cv.pk, details=f"Added Core Value: {cv.title}", request=request)
+                messages.success(request, f"Core value '{cv.title}' added.")
+            else:
+                messages.error(request, "Please provide both a title and one-line description for the core value.")
+
+        elif action == 'edit_core_value':
+            cv = get_object_or_404(CoreValue, pk=request.POST.get('cv_id'))
+            cv.title = request.POST.get('cv_title', cv.title).strip() or cv.title
+            cv.description = request.POST.get('cv_description', cv.description).strip() or cv.description
+            cv.icon = request.POST.get('cv_icon', cv.icon).strip() or 'heart'
+            try:
+                cv.order = int(request.POST.get('cv_order', cv.order))
+            except ValueError:
+                pass
+            cv.is_active = request.POST.get('cv_is_active') == 'on'
+            cv.save()
+            AuditLog.log("CORE_VALUE_UPDATED", actor=request.user, target_model="CoreValue", target_id=cv.pk, details=f"Updated Core Value: {cv.title} (active={cv.is_active}, order={cv.order})", request=request)
+            messages.success(request, f"Core value '{cv.title}' updated.")
+
+        elif action == 'toggle_core_value':
+            cv = get_object_or_404(CoreValue, pk=request.POST.get('cv_id'))
+            cv.is_active = not cv.is_active
+            cv.save(update_fields=['is_active', 'updated_at'])
+            AuditLog.log("CORE_VALUE_TOGGLED", actor=request.user, target_model="CoreValue", target_id=cv.pk, details=f"Toggled Core Value '{cv.title}' -> active={cv.is_active}", request=request)
+            messages.success(request, f"Core value '{cv.title}' is now {'visible' if cv.is_active else 'hidden'} on the website.")
+
+        elif action == 'delete_core_value':
+            cv = get_object_or_404(CoreValue, pk=request.POST.get('cv_id'))
+            cv_title = cv.title
+            cv.delete()
+            AuditLog.log("CORE_VALUE_DELETED", actor=request.user, target_model="CoreValue", details=f"Deleted Core Value: {cv_title}", request=request)
+            messages.success(request, f"Core value '{cv_title}' deleted.")
 
         # Create News/Event
         elif action == 'create_news':
@@ -1142,9 +1258,16 @@ def content_view(request):
 
         return redirect('dashboard:content')
 
+    timeline_lines_text = '\n'.join(
+        f"{it.get('year', '')} | {it.get('title', '')} | {it.get('description', '')}".strip(' |')
+        for it in our_story_page.valid_timeline_items
+    )
     context = {
         'page_title': 'Content & Story Publishing Center',
         'pages': pages,
+        'core_values': core_values,
+        'our_story_page': our_story_page,
+        'timeline_lines_text': timeline_lines_text,
         'news_items': news_items,
         'stories': stories,
         'submissions': submissions,
@@ -2442,15 +2565,19 @@ def member_communications_view(request):
                 res_obj = MemberResource(created_by=request.user)
 
             title = request.POST.get('title', '').strip()
+            ext_url = request.POST.get('external_url', '').strip()
+            body_html = sanitize_rich_text(request.POST.get('body', '').strip())
             if not title:
                 messages.error(request, 'Resource title is required.')
                 return redirect('dashboard:member_communications')
-            if not res_obj.pk and not request.FILES.get('file'):
-                messages.error(request, 'Please select a document file to upload.')
+            if not res_obj.pk and not request.FILES.get('file') and not ext_url and not body_html:
+                messages.error(request, 'Please upload a document file, enter a resource URL, or write guide content.')
                 return redirect('dashboard:member_communications')
 
             res_obj.title = title[:220]
             res_obj.description = request.POST.get('description', '').strip()
+            res_obj.external_url = ext_url
+            res_obj.body = body_html
             cat = request.POST.get('category', 'guide').strip()
             if cat in dict(MemberResource.CATEGORY_CHOICES):
                 res_obj.category = cat

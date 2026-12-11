@@ -16,7 +16,12 @@ class Program(models.Model):
 
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
-    track = models.CharField(max_length=100, default='Youth Digital Skills & Software Apprenticeship', db_index=True)
+    track = models.CharField(max_length=100, default='Virtual Assistant', blank=True, db_index=True)
+    additional_tracks = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Optional additional programme tracks covered by this programme (e.g. Digital Lab tracks).',
+    )
     tagline = models.CharField(max_length=255, blank=True, help_text='Punchy one-line summary')
     summary = models.TextField(help_text='Detailed narrative summary of the program')
     curriculum_pathways = models.TextField(
@@ -25,10 +30,10 @@ class Program(models.Model):
     )
     objectives = models.TextField(blank=True, help_text='One core learning objective per line.')
     outcomes_achieved = models.TextField(blank=True, help_text='One measurable outcome or graduate milestone per line.')
-    location = models.CharField(max_length=200, default='Kisii Innovation Center, Kenya', blank=True)
-    duration = models.CharField(max_length=100, default='12 Weeks Intensive', blank=True)
-    placement_rate = models.CharField(max_length=100, default='78% Employed / Enterprise', blank=True)
-    tuition_status = models.CharField(max_length=100, default='100% Subsidized', blank=True)
+    location = models.CharField(max_length=200, default='Kisii County, Kenya', blank=True)
+    duration = models.CharField(max_length=100, default='', blank=True)
+    placement_rate = models.CharField(max_length=100, default='', blank=True)
+    tuition_status = models.CharField(max_length=100, default='Free', blank=True)
     cover_image = models.ImageField(upload_to='programs/', blank=True, null=True)
     cover_thumb = models.ImageField(upload_to='programs/thumbs/', blank=True, null=True)
     source_sha256 = models.CharField(max_length=64, blank=True, default='')
@@ -74,7 +79,22 @@ class Program(models.Model):
         return self.title
 
     def get_track_display(self):
+        if not (self.track or '').strip():
+            return ''
         return dict(self.TRACK_CHOICES).get(self.track, self.track)
+
+    @property
+    def all_tracks_list(self) -> list[str]:
+        seen = []
+        if isinstance(self.additional_tracks, list) and self.additional_tracks:
+            for t in self.additional_tracks:
+                val = str(t or '').strip()
+                if val and val not in seen:
+                    seen.append(val)
+        primary = self.get_track_display()
+        if primary and primary not in seen:
+            seen.insert(0, primary)
+        return seen
 
     def save(self, *args, **kwargs):
         if not self.slug:

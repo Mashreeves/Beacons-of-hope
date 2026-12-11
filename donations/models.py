@@ -428,6 +428,38 @@ class RecurringDonationPlan(models.Model):
         return reverse('donations:recurring_manage', kwargs={'token': self.management_token})
 
 
+class FundraisingCampaign(models.Model):
+    """Admin-managed fundraising initiative (title and description only — no invented targets)."""
+
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=220, unique=True, blank=True)
+    description = models.TextField()
+    is_active = models.BooleanField(default=True, db_index=True)
+    order = models.PositiveIntegerField(default=0, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order', 'title']
+        verbose_name = 'Fundraising Campaign'
+        verbose_name_plural = 'Fundraising Campaigns'
+
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            from django.utils.text import slugify
+            base = slugify(self.title) or 'campaign'
+            cand = base
+            idx = 1
+            while FundraisingCampaign.objects.filter(slug=cand).exclude(pk=self.pk).exists():
+                cand = f'{base}-{idx}'
+                idx += 1
+            self.slug = cand
+        super().save(*args, **kwargs)
+
+
 class Donation(models.Model):
     KES, USD, EUR, GBP = 'KES', 'USD', 'EUR', 'GBP'
     CURRENCY_CHOICES = [
@@ -495,6 +527,14 @@ class Donation(models.Model):
         blank=True,
         related_name='donations',
         help_text='Optional specific program this donation is earmarked for',
+    )
+    campaign = models.ForeignKey(
+        FundraisingCampaign,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='donations',
+        help_text='Optional fundraising campaign this donation supports',
     )
     recurring_plan = models.ForeignKey(
         RecurringDonationPlan,

@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Apply for Training Cohort — Beacons of Hope{% endblock %}
+{% block title %}Apply as a Student / Trainee — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Apply for free Digital Lab or Hydroponics Livelihoods training with Beacons of Hope Network — open to young people aged 17 to 24 in Kisii County.{% endblock %}
+{% block og_title %}Apply as a Student / Trainee — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Open to young people aged 17 to 24 in Kisii County. Free digital skills, hydroponics livelihoods and peer mentorship.{% endblock %}
 
 {% block content %}
 <!-- Header -->
@@ -8,14 +11,24 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold ring-1 ring-brand-300 dark:ring-brand-800">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-            Applications Now Open &bull; 100% Subsidized
+            Free Community Training &bull; Kisii County
         </span>
         <h1 class="font-heading text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Trainee Cohort Admissions
+            Student / Trainee Application
         </h1>
         <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Apply for our intensive software development or climate-smart agriculture pathways. We prioritize vulnerable rural youths, secondary school leavers, and young women across Kisii County.
+            Apply for The Digital Lab, Hydroponics Livelihoods and our community youth pathways. We serve orphans, youth-headed households, young people living with disability and those facing extreme poverty and unemployment.
         </p>
+        <!-- Clear Eligibility Notice -->
+        <div class="max-w-2xl mx-auto mt-4 p-4 rounded-2xl bg-hope-50 dark:bg-hope-950/50 border border-hope-200 dark:border-hope-800 text-xs sm:text-sm text-hope-900 dark:text-hope-200 flex items-start gap-3 text-left">
+            <i data-lucide="info" class="w-5 h-5 text-hope-600 dark:text-hope-400 shrink-0 mt-0.5"></i>
+            <div>
+                <p class="font-bold">Eligibility: Open to young people aged 17 to 24 in Kisii County.</p>
+                <p class="text-xs text-hope-800/90 dark:text-hope-300/90 mt-0.5">
+                    Applicants under 18 (aged 17) must provide a parent or guardian’s full name, phone number and consent below. Referrals from churches, schools, the chief’s office, community health promoters and social workers are warmly welcomed.
+                </p>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -140,24 +153,81 @@
                             </div>
 
                             <div class="space-y-1">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Age (Years) *</label>
-                                {{ form.age }}
+                                <label for="id_date_of_birth" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Date of Birth * <span class="font-normal text-slate-400">(Aged 17–24)</span></label>
+                                {{ form.date_of_birth }}
+                                <p id="dobAgeFeedback" class="text-[11px] text-slate-400">Open to young people aged 17 to 24 in Kisii County.</p>
+                                {% if form.date_of_birth.errors %}
+                                    <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ form.date_of_birth.errors|join:" " }}</p>
+                                {% endif %}
                             </div>
 
                             <div class="space-y-1">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Gender *</label>
+                                <label for="id_gender" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Gender *</label>
                                 {{ form.gender }}
                             </div>
 
                             <div class="sm:col-span-2 space-y-1">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Sub-County & Ward (Kisii County) *</label>
+                                <label for="id_sub_county_ward" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Sub-County &amp; Ward (Kisii County) *</label>
                                 {{ form.sub_county_ward }}
-                                <p class="text-[11px] text-slate-400">e.g. Kitutu Chache South (Bogusero Ward) or Nyaribari Chache (Kiogoro Ward)</p>
+                                <p class="text-[11px] text-slate-400">e.g. Kitutu Chache South, Nyaribari Chache, Bonchari, South Mugirango</p>
                             </div>
 
-                            <div class="sm:col-span-2 space-y-1">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Parent / Guardian / Next of Kin Contact *</label>
-                                {{ form.guardian_name_contact }}
+                            <!-- Parent / Guardian / Next of Kin & Under-18 Consent -->
+                            <div id="guardianSection" class="sm:col-span-2 p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-900 dark:text-white">Parent / Guardian / Next of Kin Contact *</p>
+                                        <p id="guardianSubNote" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                            Required for emergency contact. For applicants under 18, guardian name, phone number and consent are mandatory.
+                                        </p>
+                                    </div>
+                                    <span id="under18Badge" class="hidden px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                                        Under-18 Guardian Consent Required
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="space-y-1">
+                                        <label for="id_guardian_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Parent / Guardian Full Name *</label>
+                                        {{ form.guardian_name }}
+                                        {% if form.guardian_name.errors %}
+                                            <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ form.guardian_name.errors|join:" " }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label for="id_guardian_phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Parent / Guardian Phone Number *</label>
+                                        {{ form.guardian_phone }}
+                                        {% if form.guardian_phone.errors %}
+                                            <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ form.guardian_phone.errors|join:" " }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div id="guardianConsentWrap" class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70">
+                                    <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-800 dark:text-slate-200">
+                                        {{ form.guardian_consent }}
+                                        <span>
+                                            <strong class="block">Parent / Guardian Consent (Required for applicants under 18)</strong>
+                                            <span class="text-[11px] text-slate-600 dark:text-slate-400">I confirm that my parent or legal guardian named above knows about this application and gives consent for me to participate in Beacons of Hope Network programmes.</span>
+                                        </span>
+                                    </label>
+                                    {% if form.guardian_consent.errors %}
+                                        <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1.5">{{ form.guardian_consent.errors|join:" " }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Community Referral -->
+                            <div class="space-y-1">
+                                <label for="id_referred_by" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Referred by</label>
+                                {{ form.referred_by }}
+                                <p class="text-[11px] text-slate-400">Churches, chiefs, CHPs, social workers and schools help keep selection fair and transparent.</p>
+                            </div>
+
+                            <div class="space-y-1">
+                                <label for="id_referred_by_details" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Referrer Name / Organisation / Details</label>
+                                {{ form.referred_by_details }}
+                                {% if form.referred_by_details.errors %}
+                                    <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ form.referred_by_details.errors|join:" " }}</p>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -209,10 +279,10 @@
                 <div>
                     <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-hope-600 dark:text-hope-400">
                         <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                        What is Included?
+                        What You Gain
                     </span>
                     <h4 class="font-heading font-bold text-lg text-slate-900 dark:text-white mt-1">
-                        100% Free Subsidized Training
+                        Practical Skills &amp; Real Work
                     </h4>
                 </div>
 
@@ -222,8 +292,8 @@
                             <i data-lucide="laptop" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <p class="font-bold text-slate-900 dark:text-white">Hub Hardware & Wi-Fi</p>
-                            <p class="text-slate-500 leading-relaxed">Dedicated laptops, electricity, and high-speed fiber internet during lab hours.</p>
+                            <p class="font-bold text-slate-900 dark:text-white">The Digital Lab</p>
+                            <p class="text-slate-500 leading-relaxed">Free learning stations in partner schools and churches covering Virtual Assistant, AI Automation, Social Media Management, Data &amp; AI Analytics, and Creative Media &amp; Design.</p>
                         </div>
                     </div>
 
@@ -232,8 +302,8 @@
                             <i data-lucide="sprout" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <p class="font-bold text-slate-900 dark:text-white">Field Kits & Inputs</p>
-                            <p class="text-slate-500 leading-relaxed">Demonstration farm materials, shade nets, and drip-irrigation starter kits included.</p>
+                            <p class="font-bold text-slate-900 dark:text-white">Hydroponics with KARI</p>
+                            <p class="text-slate-500 leading-relaxed">Short technical training and live practicals at the Kisii Agriculture and Research Institute (KARI), plus field support to build your own unit at home.</p>
                         </div>
                     </div>
 
@@ -242,8 +312,8 @@
                             <i data-lucide="users" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <p class="font-bold text-slate-900 dark:text-white">Mentorship & Placement</p>
-                            <p class="text-slate-500 leading-relaxed">1-on-1 industry mentor pairing, portfolio review, and employment linkages.</p>
+                            <p class="font-bold text-slate-900 dark:text-white">90-Day Support &amp; Mentorship</p>
+                            <p class="text-slate-500 leading-relaxed">Graduate with an online portfolio, case study, service statement, 60-day action plan, career clinics and peer mentorship.</p>
                         </div>
                     </div>
                 </div>
@@ -304,6 +374,63 @@ document.addEventListener('DOMContentLoaded', function() {
 
     progSelect.addEventListener('change', syncCohortsForProgram);
     syncCohortsForProgram();
+
+    // Live DOB age verification & under-18 guardian consent indicator
+    var dobInput = document.getElementById('id_date_of_birth');
+    var dobFeedback = document.getElementById('dobAgeFeedback');
+    var under18Badge = document.getElementById('under18Badge');
+    var guardianConsentInput = document.getElementById('id_guardian_consent');
+    var guardianNameInput = document.getElementById('id_guardian_name');
+    var guardianPhoneInput = document.getElementById('id_guardian_phone');
+
+    function updateDobEligibility() {
+        if (!dobInput || !dobInput.value) {
+            if (under18Badge) under18Badge.classList.add('hidden');
+            return;
+        }
+        var parts = dobInput.value.split('-');
+        if (parts.length !== 3) return;
+        var birth = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        var today = new Date();
+        var age = today.getFullYear() - birth.getFullYear();
+        var mDiff = today.getMonth() - birth.getMonth();
+        if (mDiff < 0 || (mDiff === 0 && today.getDate() < birth.getDate())) {
+            age -= 1;
+        }
+        if (dobFeedback) {
+            if (age < 17) {
+                dobFeedback.className = 'text-[11px] text-rose-600 dark:text-rose-400 font-semibold';
+                dobFeedback.textContent = 'Age calculated: ' + age + ' years. Our programmes are open to young people aged 17 to 24 in Kisii County.';
+            } else if (age > 24) {
+                dobFeedback.className = 'text-[11px] text-rose-600 dark:text-rose-400 font-semibold';
+                dobFeedback.textContent = 'Age calculated: ' + age + ' years. Trainee places are for young people aged 17 to 24; please consider Volunteering or Mentoring.';
+            } else if (age === 17) {
+                dobFeedback.className = 'text-[11px] text-amber-700 dark:text-amber-400 font-semibold';
+                dobFeedback.textContent = 'Age calculated: 17 years (Eligible — parent/guardian name, phone and consent required below).';
+            } else {
+                dobFeedback.className = 'text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold';
+                dobFeedback.textContent = 'Age calculated: ' + age + ' years (Eligible for Kisii County youth programmes).';
+            }
+        }
+        var isMinor = age >= 0 && age < 18;
+        if (under18Badge) {
+            under18Badge.classList.toggle('hidden', !isMinor);
+        }
+        if (guardianConsentInput) {
+            guardianConsentInput.required = isMinor;
+        }
+        if (guardianNameInput) {
+            guardianNameInput.required = true;
+        }
+        if (guardianPhoneInput) {
+            guardianPhoneInput.required = true;
+        }
+    }
+
+    if (dobInput) {
+        dobInput.addEventListener('change', updateDobEligibility);
+        updateDobEligibility();
+    }
 });
 </script>
 {% endblock %}

@@ -1,100 +1,219 @@
 {% extends 'base.html' %}
 
-{% block title %}About Us — Beacons of Hope{% endblock %}
+{% block title %}{{ content_page.title|default:"About Us" }} — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}{{ content_page.meta_description|default:site_settings.seo_meta_description }}{% endblock %}
+{% block og_title %}{{ content_page.title|default:"About Us" }} — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}{{ content_page.meta_description|default:site_settings.seo_meta_description }}{% endblock %}
 
 {% block content %}
 <!-- Page Header -->
-<section class="py-16 bg-gradient-to-b from-brand-50/60 to-white dark:from-slate-900 dark:to-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+<section class="py-16 sm:py-20 bg-gradient-to-b from-brand-50/60 to-white dark:from-slate-900 dark:to-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
             <i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i>
-            Our Mission & Roots
+            {{ site_settings.site_name|default:"Beacons of Hope Network" }}
         </span>
         <h1 class="font-heading text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {{ content_page.title|default:"About Beacons of Hope" }}
+            {{ content_page.title|default:"About Us" }}
         </h1>
         <p class="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            {{ site_settings.tagline|default:"Founded on the conviction that every community carries the seeds of its own renewal." }}
+            {{ content_page.subtitle|default:site_settings.tagline }}
         </p>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <a href="{% url 'our_story' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm transition-colors">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+                <span>Read Our Story</span>
+            </a>
+            <a href="{% url 'programs:list' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors">
+                <span>Explore Programmes</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </a>
+        </div>
     </div>
 </section>
 
-{% if content_page and content_page.content %}
-<section class="py-16 bg-white dark:bg-slate-900 transition-colors">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 prose dark:prose-invert max-w-none">
-        {{ content_page.content|rich_html }}
+<!-- Vision & Mission Dual Cards (Admin-Editable via ContentPage) -->
+{% if content_sections.vision or content_sections.mission %}
+<section class="py-16 sm:py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {% if content_sections.vision and content_sections.vision.content %}
+                <div class="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-hope-50 to-emerald-50/30 dark:from-slate-800 dark:to-slate-800/40 border border-hope-200/60 dark:border-slate-700 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-hope-600 text-white flex items-center justify-center shadow-glow-hope">
+                        <i data-lucide="eye" class="w-6 h-6"></i>
+                    </div>
+                    <h2 class="font-heading text-2xl font-bold text-slate-900 dark:text-white">{{ content_sections.vision.title }}</h2>
+                    <div class="prose prose-slate dark:prose-invert max-w-none text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {{ content_sections.vision.content|rich_html }}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if content_sections.mission and content_sections.mission.content %}
+                <div class="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-brand-50 to-amber-50/30 dark:from-slate-800 dark:to-slate-800/40 border border-brand-200/60 dark:border-slate-700 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center shadow-glow">
+                        <i data-lucide="target" class="w-6 h-6"></i>
+                    </div>
+                    <h2 class="font-heading text-2xl font-bold text-slate-900 dark:text-white">{{ content_sections.mission.title }}</h2>
+                    <div class="prose prose-slate dark:prose-invert max-w-none text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {{ content_sections.mission.content|rich_html }}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
     </div>
 </section>
 {% endif %}
 
-<!-- Mission & Vision Dual Cards -->
-<section class="py-20 bg-white dark:bg-slate-900 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div class="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-brand-50 to-amber-50/30 dark:from-slate-800 dark:to-slate-800/40 border border-brand-200/60 dark:border-slate-700 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center shadow-glow">
-                    <i data-lucide="target" class="w-6 h-6"></i>
-                </div>
-                <h2 class="font-heading text-2xl font-bold text-slate-900 dark:text-white">Our Mission</h2>
-                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                    To illuminate pathways out of rural poverty through market-relevant technical education, climate-resilient agriculture, and community-driven solidarity networks that restore dignity and economic autonomy.
+<!-- Who We Are Section -->
+{% if content_sections.who_we_are and content_sections.who_we_are.content %}
+<section id="who-we-are" class="py-16 sm:py-20 bg-slate-50 dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800/80 transition-colors">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="space-y-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Community-Rooted</span>
+            <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                {{ content_sections.who_we_are.title }}
+            </h2>
+            {% if content_sections.who_we_are.subtitle %}
+                <p class="text-base sm:text-lg text-brand-700 dark:text-brand-400 italic font-medium">
+                    {{ content_sections.who_we_are.subtitle }}
                 </p>
-            </div>
+            {% endif %}
+        </div>
+        <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm prose prose-slate dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 leading-relaxed">
+            {{ content_sections.who_we_are.content|rich_html }}
+        </div>
+    </div>
+</section>
+{% endif %}
 
-            <div class="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-hope-50 to-emerald-50/30 dark:from-slate-800 dark:to-slate-800/40 border border-hope-200/60 dark:border-slate-700 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-hope-600 text-white flex items-center justify-center shadow-glow-hope">
-                    <i data-lucide="eye" class="w-6 h-6"></i>
+<!-- About Us & How We Work Section -->
+{% if content_page and content_page.content %}
+<section id="about-us" class="py-16 sm:py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="space-y-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-hope-600 dark:text-hope-400">Our Approach</span>
+            <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                {{ content_page.title }}
+            </h2>
+        </div>
+        <div class="prose prose-slate dark:prose-invert max-w-none text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+            {{ content_page.content|rich_html }}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Managed Core Values Card Grid -->
+{% include "partials/_core_values_grid.html" %}
+
+<!-- Where We Work & Our Beneficiaries Split -->
+{% if content_sections.where_we_work or content_sections.our_beneficiaries %}
+<section class="py-16 sm:py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {% if content_sections.where_we_work and content_sections.where_we_work.content %}
+            <div id="where-we-work" class="p-8 sm:p-10 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="map-pin" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-heading text-2xl font-bold text-slate-900 dark:text-white">{{ content_sections.where_we_work.title }}</h2>
+                        {% if content_sections.where_we_work.subtitle %}
+                            <p class="text-xs font-semibold text-brand-600 dark:text-brand-400">{{ content_sections.where_we_work.subtitle }}</p>
+                        {% endif %}
+                    </div>
                 </div>
-                <h2 class="font-heading text-2xl font-bold text-slate-900 dark:text-white">Our Vision</h2>
-                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                    A vibrant East African countryside where young people have world-class tools and mentorship at their doorstep, transforming their ancestral soil and local communities into thriving centers of innovation.
+                <div class="prose prose-slate dark:prose-invert max-w-none text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {{ content_sections.where_we_work.content|rich_html }}
+                </div>
+                {% if site_settings.first_cohort_locations %}
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-brand-200/70 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                        <p class="font-bold text-brand-700 dark:text-brand-400 mb-1">First Cohort Sub-Counties, Wards &amp; Towns</p>
+                        <p class="whitespace-pre-line">{{ site_settings.first_cohort_locations }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if content_sections.our_beneficiaries and content_sections.our_beneficiaries.content %}
+            <div id="our-beneficiaries" class="p-8 sm:p-10 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-hope-100 dark:bg-hope-950 text-hope-600 dark:text-hope-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-heading text-2xl font-bold text-slate-900 dark:text-white">{{ content_sections.our_beneficiaries.title }}</h2>
+                        {% if content_sections.our_beneficiaries.subtitle %}
+                            <p class="text-xs font-semibold text-hope-600 dark:text-hope-400 italic">{{ content_sections.our_beneficiaries.subtitle }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="prose prose-slate dark:prose-invert max-w-none text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {{ content_sections.our_beneficiaries.content|rich_html }}
+                </div>
+                <div class="pt-2">
+                    <a href="{% url 'admissions:apply' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-hope-600 hover:bg-hope-700 text-white font-bold text-xs shadow-sm transition-colors">
+                        <span>Apply as a Trainee (Aged 17–24)</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Our Story Callout -->
+<section class="py-16 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div class="space-y-2 max-w-2xl">
+                <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Founder &amp; Roots</span>
+                <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                    {{ our_story_page.title|default:"Our Story" }}
+                </h2>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {{ our_story_page.subtitle|default:"Born from a desire to give back." }} Learn how founder {{ our_story_page.founder_name|default:"Evans Mosima" }} started Beacons of Hope Network in Kisii County.
                 </p>
             </div>
+            <a href="{% url 'our_story' %}" class="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs sm:text-sm shadow-md transition-colors">
+                <span>Read Our Story</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
         </div>
     </div>
 </section>
 
-<!-- Core Pillars -->
-<section class="py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-16">
-            <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Guiding Philosophy</span>
-            <h2 class="font-heading text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Our Core Pillars</h2>
+<!-- Active Leadership & Team Members (only shown when real active records exist) -->
+{% if team_members %}
+<section class="py-16 sm:py-20 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div class="text-center max-w-2xl mx-auto space-y-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Our Team</span>
+            <h2 class="font-heading text-3xl font-extrabold text-slate-900 dark:text-white">Leadership &amp; Team</h2>
         </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 text-brand-600 flex items-center justify-center">
-                    <i data-lucide="users" class="w-5 h-5"></i>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for member in team_members %}
+                <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex flex-col items-center text-center space-y-3">
+                    {% if member.photo %}
+                        <img src="{{ member.display_photo_url }}" alt="{{ member.name }}" loading="lazy" decoding="async" class="w-24 h-24 rounded-2xl object-cover shadow-sm">
+                    {% else %}
+                        <div class="w-24 h-24 rounded-2xl bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 font-heading font-bold text-2xl flex items-center justify-center">
+                            {{ member.name|slice:":2"|upper }}
+                        </div>
+                    {% endif %}
+                    <div>
+                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ member.name }}</h3>
+                        <p class="text-xs font-semibold text-brand-600 dark:text-brand-400">{{ member.role }}</p>
+                    </div>
+                    {% if member.bio %}
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{{ member.bio }}</p>
+                    {% endif %}
                 </div>
-                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Community Ownership</h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Programs are designed and run in partnership with village elders, youth groups, and women's cooperatives.</p>
-            </div>
-
-            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-hope-100 dark:bg-hope-950 text-hope-600 flex items-center justify-center">
-                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-                </div>
-                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Outcomes Over Activities</h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">We measure real economic indicators: income earned, seeds harvested, jobs secured, and businesses launched.</p>
-            </div>
-
-            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-600 flex items-center justify-center">
-                    <i data-lucide="shield" class="w-5 h-5"></i>
-                </div>
-                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Radical Transparency</h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Audited financial accountability, open safeguarding policies, and strict anti-fraud governance standards.</p>
-            </div>
-
-            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i>
-                </div>
-                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Dignified Storytelling</h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">We honor beneficiaries as co-architects of their future, celebrating agency, resilience, and personal triumphs.</p>
-            </div>
+            {% endfor %}
         </div>
     </div>
 </section>
+{% endif %}
 {% endblock %}

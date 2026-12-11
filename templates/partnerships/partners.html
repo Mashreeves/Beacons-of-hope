@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Partnerships & Institutional Support — Beacons of Hope{% endblock %}
+{% block title %}Partnerships &amp; Community Collaborations — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}We work hand in hand with churches, schools, chiefs, institutions such as KARI and local businesses across Kisii County.{% endblock %}
+{% block og_title %}Partnerships — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}We work hand in hand with churches, schools, chiefs, institutions such as KARI and local businesses across Kisii County.{% endblock %}
 
 {% block content %}
 <!-- Header Hero -->
@@ -8,13 +11,13 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold ring-1 ring-brand-300 dark:ring-brand-800">
             <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
-            Strategic Collaborations in Western Kenya
+            Community &amp; Institutional Partnerships
         </span>
         <h1 class="font-heading text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Partnerships & Equipment Proposals
+            Partnerships &amp; Collaborations
         </h1>
         <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            We partner with foundations, tech companies, universities, and county agencies to equip Kisii youth with high-performance laptops, renewable energy, and climate-resilient farm kits.
+            We do not work alone. We partner with churches, schools, the chief’s office, research institutions such as the Kisii Agriculture and Research Institute (KARI) and local businesses to open doors to skills, work and markets.
         </p>
     </div>
 </section>
@@ -35,11 +38,18 @@
             {% for partner in all_partners %}
                 <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
                     <div class="space-y-3">
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
+                        {% if partner.logo %}
+                            <img src="{{ partner.logo.url }}" alt="{{ partner.name }}" loading="lazy" decoding="async" class="h-12 w-auto object-contain rounded-lg bg-white p-1 border border-slate-200">
+                        {% else %}
+                            <div class="w-11 h-11 rounded-2xl bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-heading font-bold text-xs flex items-center justify-center">
+                                {{ partner.name|slice:":2"|upper }}
+                            </div>
+                        {% endif %}
+                        <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
                             {{ partner.get_tier_display }}
                         </span>
                         <h4 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ partner.name }}</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">{{ partner.description }}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ partner.description }}</p>
                     </div>
                     {% if partner.website_url %}
                         <div class="pt-2">

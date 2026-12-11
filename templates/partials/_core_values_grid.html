@@ -1,0 +1,35 @@
+{% if core_values %}
+<section class="py-20 bg-slate-50 dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800/80 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="text-center max-w-2xl mx-auto space-y-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">
+                What Guides Us
+            </span>
+            <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                Core Values
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+                The principles shaping how we walk alongside young people, partners and communities across Kisii County.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {% for val in core_values %}
+                <div class="group p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-700 hover:shadow-lg transition-all duration-300 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-50 to-amber-100/80 dark:from-brand-950 dark:to-slate-800 text-brand-600 dark:text-brand-400 border border-brand-200/70 dark:border-brand-900/60 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i data-lucide="{{ val.icon|default:'heart' }}" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">
+                            {{ val.title }}
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            {{ val.description }}
+                        </p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}

@@ -14,7 +14,7 @@ class ProgramForm(forms.ModelForm):
             self.fields['is_active'].initial = True
             self.fields['show_on_home'].initial = True
             self.fields['order'].initial = 0
-        self.fields['track'].required = True
+        self.fields['track'].required = False
         self.fields['track'].max_length = 100
         # Make optional text/schedule fields non-blocking with sensible defaults
         for opt_field in (
@@ -26,12 +26,15 @@ class ProgramForm(forms.ModelForm):
                 self.fields[opt_field].required = False
 
     def clean_track(self):
+        raw = (self.cleaned_data.get('track') or '').strip()
+        if not raw:
+            return ''
         return normalize_typed_value(
             TypedOption.SCOPE_PROGRAM_TRACK,
-            self.cleaned_data.get('track'),
+            raw,
             field_label='Program Track / Category',
             max_length=100,
-            required=True,
+            required=False,
         )
 
     def clean_summary(self):
@@ -48,16 +51,16 @@ class ProgramForm(forms.ModelForm):
         return (self.cleaned_data.get('badge_color') or '').strip() or 'brand'
 
     def clean_location(self):
-        return (self.cleaned_data.get('location') or '').strip() or 'Kisii Innovation Center, Kenya'
+        return (self.cleaned_data.get('location') or '').strip() or 'Kisii County, Kenya'
 
     def clean_duration(self):
-        return (self.cleaned_data.get('duration') or '').strip() or '12 Weeks Intensive'
+        return (self.cleaned_data.get('duration') or '').strip()
 
     def clean_placement_rate(self):
-        return (self.cleaned_data.get('placement_rate') or '').strip() or '78% Employed / Enterprise'
+        return (self.cleaned_data.get('placement_rate') or '').strip()
 
     def clean_tuition_status(self):
-        return (self.cleaned_data.get('tuition_status') or '').strip() or '100% Subsidized'
+        return (self.cleaned_data.get('tuition_status') or '').strip() or 'Free'
 
     def clean(self):
         cleaned_data = super().clean()

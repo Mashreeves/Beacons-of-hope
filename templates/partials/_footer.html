@@ -7,7 +7,7 @@
                     {% include "partials/_logo.html" with target="public" variant="dark" max_height="44px" %}
                 </div>
                 <p class="text-sm text-slate-400 leading-relaxed max-w-sm">
-                    {{ site_settings.footer_text|default:"A community-led platform empowering vulnerable youths, women, and families through digital skills, sustainable agriculture, mentorship, and uplifting stories of resilience." }}
+                    {{ site_settings.footer_text|default:"Beacons of Hope Network (BoHN) is a registered charity community-based organisation (CBO) in Kisii County, Kenya equipping orphans and vulnerable youth aged 17 to 24 with practical digital and agricultural skills, mentorship and real income opportunities." }}
                 </p>
                 <div class="flex items-center gap-3 pt-2">
                     {% if site_settings.facebook_url %}
@@ -37,12 +37,13 @@
             <div class="space-y-4">
                 <h4 class="text-xs font-bold uppercase tracking-widest text-brand-400">Explore</h4>
                 <ul class="space-y-2.5 text-sm">
-                    <li><a href="{% url 'home' %}" class="text-slate-400 hover:text-white transition-colors">Home Overview</a></li>
-                    <li><a href="{% url 'about' %}" class="text-slate-400 hover:text-white transition-colors">Mission & Values</a></li>
-                    <li><a href="{% url 'programs' %}" class="text-slate-400 hover:text-white transition-colors">Programs & Pathways</a></li>
-                    <li><a href="{% url 'volunteers:list' %}" class="text-slate-400 hover:text-white transition-colors">Volunteer & Mentor</a></li>
-                    <li><a href="{% url 'transparency' %}" class="text-slate-400 hover:text-white transition-colors">Financial Transparency</a></li>
-                    <li><a href="{% url 'gallery:index' %}" class="text-slate-400 hover:text-white transition-colors">Media & Chronicles</a></li>
+                    <li><a href="{% url 'home' %}" class="text-slate-400 hover:text-white transition-colors">Home</a></li>
+                    <li><a href="{% url 'about' %}" class="text-slate-400 hover:text-white transition-colors">About Us &amp; Core Values</a></li>
+                    <li><a href="{% url 'our_story' %}" class="text-slate-400 hover:text-white transition-colors">Our Story</a></li>
+                    <li><a href="{% url 'programs' %}" class="text-slate-400 hover:text-white transition-colors">Programmes</a></li>
+                    <li><a href="{% url 'volunteers:list' %}" class="text-slate-400 hover:text-white transition-colors">Volunteer &amp; Mentor</a></li>
+                    <li><a href="{% url 'transparency' %}" class="text-slate-400 hover:text-white transition-colors">Transparency</a></li>
+                    <li><a href="{% url 'gallery:index' %}" class="text-slate-400 hover:text-white transition-colors">Gallery</a></li>
                 </ul>
             </div>
 
@@ -103,7 +104,7 @@
 
         <!-- Bottom bar -->
         <div class="mt-12 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>&copy; {% now "Y" %} {{ site_settings.site_name|default:"Beacons of Hope" }}. All rights reserved.</p>
+            <p>&copy; {% now "Y" %} {{ site_settings.site_name|default:"Beacons of Hope Network" }}. All rights reserved.</p>
             <div class="flex items-center gap-6">
                 <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="hover:text-brand-400 transition-colors flex items-center gap-1">
                     <span>Back to top</span>

@@ -29,6 +29,18 @@
                         <span class="px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 text-xs font-bold border border-brand-200 dark:border-brand-800">
                             {{ profile.get_role_display }}
                         </span>
+                        {% if profile.is_alumni %}
+                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800 flex items-center gap-1">
+                            <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                            Alumni / Graduate
+                        </span>
+                        {% endif %}
+                        {% if profile.is_mentor %}
+                        <span class="px-2.5 py-0.5 rounded-full bg-hope-100 dark:bg-hope-950/70 text-hope-700 dark:text-hope-300 text-xs font-bold border border-hope-200 dark:border-hope-800 flex items-center gap-1">
+                            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                            Peer Mentor
+                        </span>
+                        {% endif %}
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-2">
                         <span>@{{ user.username }}</span>
@@ -76,6 +88,13 @@
                     <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                     <span>Overview</span>
                 </a>
+
+                {% if is_alumni_member %}
+                <a href="?tab=alumni" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'alumni' %}border-indigo-500 text-indigo-600 dark:text-indigo-400{% else %}border-transparent text-indigo-600 dark:text-indigo-400 hover:border-indigo-300{% endif %}">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>90-Day Support</span>
+                </a>
+                {% endif %}
 
                 <a href="?tab=announcements" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'announcements' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
                     <i data-lucide="megaphone" class="w-4 h-4"></i>
@@ -131,16 +150,42 @@
             <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-brand-600 via-brand-500 to-hope-500 text-white shadow-lg relative overflow-hidden">
                 <div class="relative z-10 space-y-2 max-w-2xl">
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold uppercase tracking-wider">
-                        Welcome to Beacons of Hope Member Network
+                        Welcome to Beacons of Hope Network Member Portal
                     </span>
                     <h2 class="font-heading text-2xl sm:text-3xl font-black">
                         Jambo, {{ user.first_name|default:user.username }}!
                     </h2>
                     <p class="text-xs sm:text-sm text-white/90 leading-relaxed">
-                        Stay connected with training cohorts, volunteer outreach programs, community updates, and your giving statements all in one secure portal.
+                        Stay connected with training cohorts, peer mentorship, community updates, and your giving statements all in one secure portal.
                     </p>
                 </div>
             </div>
+
+            {% if is_alumni_member %}
+            <!-- Alumni 90-Day After-Training Support Unlock Banner -->
+            <div class="p-6 rounded-3xl bg-gradient-to-r from-indigo-50 via-white to-hope-50/70 dark:from-indigo-950/40 dark:via-slate-900 dark:to-slate-900 border border-indigo-200 dark:border-indigo-800/70 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-start gap-4">
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">
+                            90-Day After-Training Support Hub Unlocked
+                        </h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Access your graduate career clinics, mentorship notices, 60-day action plan checklists and shared job &amp; freelance opportunities.
+                            {% if alumni_support_window %}
+                                <strong class="text-indigo-700 dark:text-indigo-300">Day {{ alumni_support_window.days_elapsed }} of 90 ({{ alumni_support_window.days_remaining }} days remaining).</strong>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <a href="?tab=alumni" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-colors">
+                    <span>Open 90-Day Support</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </a>
+            </div>
+            {% endif %}
 
             <!-- Overview Stat Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -349,6 +394,118 @@
                         <div class="font-bold text-xs text-slate-800 dark:text-slate-200">Message Team</div>
                     </a>
                 </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TAB 1B: ALUMNI 90-DAY AFTER-TRAINING SUPPORT (UNLOCKED FOR ALUMNI/GRADUATES) -->
+        {% if active_tab == 'alumni' and is_alumni_member %}
+        <div class="space-y-8">
+            <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-hope-600 text-white shadow-lg space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-2 max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold uppercase tracking-wider">
+                            <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                            Alumni &amp; Graduate Network
+                        </span>
+                        <h2 class="font-heading text-2xl sm:text-3xl font-extrabold">
+                            90-Day After-Training Support
+                        </h2>
+                        <p class="text-xs sm:text-sm text-white/90 leading-relaxed">
+                            Career clinics, mentorship, shared job and freelance opportunities, and one-year follow-up to help turn your training into lasting income.
+                        </p>
+                    </div>
+                    {% if alumni_support_window %}
+                    <div class="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 min-w-[200px] text-center space-y-1">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-100">90-Day Support Window</p>
+                        <p class="font-heading text-3xl font-black">{{ alumni_support_window.days_remaining }} <span class="text-xs font-semibold">days left</span></p>
+                        <p class="text-[11px] text-indigo-100">Started {{ alumni_support_window.started_at|date:"M d, Y" }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Alumni Editable Announcements -->
+            <div class="space-y-4">
+                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="megaphone" class="w-5 h-5 text-indigo-500"></i>
+                    Graduate Announcements &amp; Opportunities
+                </h3>
+                {% if alumni_announcements %}
+                    <div class="space-y-4">
+                        {% for ann in alumni_announcements %}
+                            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold uppercase">
+                                            {{ ann.get_importance_display }}
+                                        </span>
+                                        <h4 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ ann.title }}</h4>
+                                    </div>
+                                    <span class="text-[11px] text-slate-400">{{ ann.publish_at|date:"M d, Y" }}</span>
+                                </div>
+                                {% if ann.summary %}
+                                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 italic">{{ ann.summary }}</p>
+                                {% endif %}
+                                <div class="prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 leading-relaxed">
+                                    {{ ann.content|rich_html }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">
+                        No graduate announcements posted yet. Check back soon for career clinic dates and shared opportunities.
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Alumni Editable Resources -->
+            <div class="space-y-4">
+                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="folder-open" class="w-5 h-5 text-hope-500"></i>
+                    After-Training Support Guides &amp; Resources
+                </h3>
+                {% if alumni_resources %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {% for res in alumni_resources %}
+                            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 flex flex-col justify-between">
+                                <div class="space-y-2.5">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-hope-100 dark:bg-hope-950 text-hope-700 dark:text-hope-300 text-[10px] font-bold uppercase">
+                                        {{ res.get_category_display }}
+                                    </span>
+                                    <h4 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ res.title }}</h4>
+                                    {% if res.description %}
+                                        <p class="text-xs text-slate-600 dark:text-slate-300">{{ res.description }}</p>
+                                    {% endif %}
+                                    {% if res.body %}
+                                        <div class="prose prose-sm dark:prose-invert max-w-none text-xs sm:text-sm text-slate-700 dark:text-slate-300 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                            {{ res.body|rich_html }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                                    {% if res.file %}
+                                        <a href="{% url 'accounts:member_resource_download' res.id %}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm">
+                                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                            <span>Download File</span>
+                                        </a>
+                                    {% endif %}
+                                    {% if res.external_url %}
+                                        <a href="{{ res.external_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+                                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                            <span>Open Resource Link</span>
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">
+                        No after-training support guides have been published yet.
+                    </div>
+                {% endif %}
             </div>
         </div>
         {% endif %}
@@ -664,16 +821,31 @@
                                 {{ res.description }}
                             </p>
                             {% endif %}
+                            {% if res.body %}
+                            <div class="prose prose-xs dark:prose-invert max-w-none text-xs text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                {{ res.body|rich_html }}
+                            </div>
+                            {% endif %}
                         </div>
 
-                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                             <span class="text-[11px] text-slate-400 uppercase font-mono font-bold">
                                 For: {{ res.get_audience_display }}
                             </span>
-                            <a href="{% url 'accounts:member_resource_download' res.id %}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition-colors">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                <span>Download</span>
-                            </a>
+                            <div class="flex items-center gap-2">
+                                {% if res.file %}
+                                <a href="{% url 'accounts:member_resource_download' res.id %}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition-colors">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    <span>Download</span>
+                                </a>
+                                {% endif %}
+                                {% if res.external_url %}
+                                <a href="{{ res.external_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                    <span>Open Link</span>
+                                </a>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                     {% endfor %}
