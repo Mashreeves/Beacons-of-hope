@@ -270,7 +270,7 @@ def user_edit_view(request, user_id):
     )
     trainee_apps_count = TraineeApplication.objects.filter(Q(user=target_user) | Q(email__iexact=target_user.email)).count() if target_user.email else TraineeApplication.objects.filter(user=target_user).count()
     volunteer_apps_count = VolunteerApplication.objects.filter(Q(user=target_user) | Q(email__iexact=target_user.email)).count() if target_user.email else VolunteerApplication.objects.filter(user=target_user).count()
-    donations_count = Donation.objects.filter(Q(user=target_user) | Q(email__iexact=target_user.email)).count() if target_user.email else Donation.objects.filter(user=target_user).count()
+    donations_count = Donation.objects.filter(Q(user=target_user) | Q(donor_email__iexact=target_user.email)).count() if target_user.email else Donation.objects.filter(user=target_user).count()
 
     active_community_roles = set()
     if prof.user_type:
