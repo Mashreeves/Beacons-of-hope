@@ -24,6 +24,10 @@
                 <i data-lucide="book-open" class="w-4 h-4"></i>
                 <span>Read Our Story</span>
             </a>
+            <a href="{% url 'leadership' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span>Leadership &amp; Team</span>
+            </a>
             <a href="{% url 'programs:list' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors">
                 <span>Explore Programmes</span>
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
@@ -34,7 +38,7 @@
 
 <!-- Vision & Mission Dual Cards (Admin-Editable via ContentPage) -->
 {% if content_sections.vision or content_sections.mission %}
-<section class="py-16 sm:py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+<section id="vision-mission" class="scroll-mt-36 py-16 sm:py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             {% if content_sections.vision and content_sections.vision.content %}
@@ -67,7 +71,7 @@
 
 <!-- Who We Are Section -->
 {% if content_sections.who_we_are and content_sections.who_we_are.content %}
-<section id="who-we-are" class="py-16 sm:py-20 bg-slate-50 dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800/80 transition-colors">
+<section id="who-we-are" class="scroll-mt-36 py-16 sm:py-20 bg-slate-50 dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800/80 transition-colors">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div class="space-y-2">
             <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Community-Rooted</span>
@@ -89,7 +93,7 @@
 
 <!-- About Us & How We Work Section -->
 {% if content_page and content_page.content %}
-<section id="about-us" class="py-16 sm:py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+<section id="about-us" class="scroll-mt-36 py-16 sm:py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div class="space-y-2">
             <span class="text-xs font-bold uppercase tracking-widest text-hope-600 dark:text-hope-400">Our Approach</span>
@@ -105,14 +109,16 @@
 {% endif %}
 
 <!-- Managed Core Values Card Grid -->
+<div id="core-values" class="scroll-mt-36">
 {% include "partials/_core_values_grid.html" %}
+</div>
 
 <!-- Where We Work & Our Beneficiaries Split -->
 {% if content_sections.where_we_work or content_sections.our_beneficiaries %}
 <section class="py-16 sm:py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
         {% if content_sections.where_we_work and content_sections.where_we_work.content %}
-            <div id="where-we-work" class="p-8 sm:p-10 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-5">
+            <div id="where-we-work" class="scroll-mt-36 p-8 sm:p-10 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-5">
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-2xl bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
                         <i data-lucide="map-pin" class="w-5 h-5"></i>
@@ -137,7 +143,7 @@
         {% endif %}
 
         {% if content_sections.our_beneficiaries and content_sections.our_beneficiaries.content %}
-            <div id="our-beneficiaries" class="p-8 sm:p-10 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-5">
+            <div id="our-beneficiaries" class="scroll-mt-36 p-8 sm:p-10 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-5">
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-2xl bg-hope-100 dark:bg-hope-950 text-hope-600 dark:text-hope-400 flex items-center justify-center shrink-0">
                         <i data-lucide="users" class="w-5 h-5"></i>

@@ -1,0 +1,39 @@
+{% if nav_breadcrumbs %}
+<div class="bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+        <nav aria-label="Breadcrumb" class="flex items-center flex-wrap gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+            {% for crumb in nav_breadcrumbs %}
+                {% if not forloop.first %}
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true"></i>
+                {% endif %}
+                {% if crumb.url and not forloop.last %}
+                    <a href="{{ crumb.url }}" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">{{ crumb.label }}</a>
+                {% else %}
+                    <span class="font-semibold text-slate-900 dark:text-white" aria-current="page">{{ crumb.label }}</span>
+                {% endif %}
+            {% endfor %}
+        </nav>
+    </div>
+</div>
+{% endif %}
+
+{% if nav_section_items and nav_current_item %}
+<div class="sticky top-16 sm:top-20 z-30 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav aria-label="In this section: {{ nav_current_group.title }}" class="flex items-center gap-1.5 py-2 overflow-x-auto no-scrollbar">
+            <span class="hidden md:inline-flex items-center gap-1.5 pr-2 mr-1 border-r border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+                <i data-lucide="{{ nav_current_group.icon|default:'layers' }}" class="w-3.5 h-3.5 text-brand-500"></i>
+                <span>In {{ nav_current_group.title }}</span>
+            </span>
+            {% for sib in nav_section_items %}
+                <a href="{{ sib.url }}"
+                   {% if sib.is_current %}aria-current="page"{% endif %}
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 {% if sib.is_current %}bg-brand-500 text-white shadow-sm{% else %}text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400{% endif %}">
+                    <i data-lucide="{{ sib.icon|default:'file-text' }}" class="w-3.5 h-3.5 {% if sib.is_current %}text-white{% else %}opacity-70{% endif %}"></i>
+                    <span>{{ sib.label }}</span>
+                </a>
+            {% endfor %}
+        </nav>
+    </div>
+</div>
+{% endif %}

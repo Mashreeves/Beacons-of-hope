@@ -6,17 +6,13 @@
 {% block og_description %}{{ program.tagline|default:program.summary|striptags|truncatechars:160 }}{% endblock %}
 
 {% block content %}
-<!-- Breadcrumbs & Hero -->
+<!-- Program Hero -->
 <section class="py-12 sm:py-16 bg-gradient-to-b from-brand-50/60 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-        <!-- Breadcrumbs -->
-        <nav class="flex items-center gap-2 text-xs text-slate-500 font-medium">
-            <a href="{% url 'home' %}" class="hover:text-brand-600 transition-colors">Home</a>
-            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
-            <a href="{% url 'programs:list' %}" class="hover:text-brand-600 transition-colors">Programs</a>
-            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
-            <span class="text-slate-800 dark:text-slate-200 font-semibold truncate">{{ program.title }}</span>
-        </nav>
+        <a href="{% url 'programs:list' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Back to All Programmes</span>
+        </a>
 
         <div class="space-y-3 max-w-4xl">
             <div class="flex flex-wrap items-center gap-2">

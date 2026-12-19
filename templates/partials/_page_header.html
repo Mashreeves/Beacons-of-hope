@@ -1,0 +1,23 @@
+{% comment %}
+Shared Consistent Page Header Component
+Params: eyebrow, icon, title, subtitle
+{% endcomment %}
+<section class="relative overflow-hidden py-14 sm:py-18 bg-gradient-to-b from-brand-50/70 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        {% if eyebrow %}
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-brand-100/90 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 text-xs font-bold ring-1 ring-brand-300/70 dark:ring-brand-800">
+                {% if icon %}<i data-lucide="{{ icon }}" class="w-3.5 h-3.5"></i>{% endif %}
+                <span>{{ eyebrow }}</span>
+            </span>
+        {% endif %}
+        <h1 class="font-heading text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {{ title }}
+        </h1>
+        <div class="w-14 h-1 rounded-full bg-gradient-to-r from-brand-500 to-hope-500 mx-auto" aria-hidden="true"></div>
+        {% if subtitle %}
+            <p class="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+                {{ subtitle }}
+            </p>
+        {% endif %}
+    </div>
+</section>

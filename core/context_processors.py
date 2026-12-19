@@ -32,6 +32,7 @@ def global_settings(request):
     can_edit_content = False
     can_delete_content = False
     can_manage_categories = False
+    can_manage_navigation = False
     can_manage_roles = False
     trash_items_count = 0
 
@@ -46,6 +47,7 @@ def global_settings(request):
                 user_can_delete,
                 user_can_edit,
                 user_can_manage_categories,
+                user_can_manage_navigation,
                 user_can_manage_roles,
             )
             is_super_admin = is_superuser_or_superadmin(user)
@@ -60,6 +62,7 @@ def global_settings(request):
             can_edit_content = user_can_edit(user, 'content')
             can_delete_content = user_can_delete(user, 'content')
             can_manage_categories = user_can_manage_categories(user)
+            can_manage_navigation = user_can_manage_navigation(user)
             can_manage_roles = user_can_manage_roles(user)
 
             from django.db.models import Q
@@ -105,8 +108,17 @@ def global_settings(request):
     )
 
     from core.storage_utils import is_s3_configured
+    from core.navigation import build_navigation_context
 
-    return {
+    nav_ctx = {}
+    try:
+        req_path = getattr(request, 'path_info', '') or ''
+        if not req_path.startswith(('/static/', '/media/', '/admin/')):
+            nav_ctx = build_navigation_context(request)
+    except Exception:
+        nav_ctx = {}
+
+    ctx = {
         'site_settings': settings_obj,
         'direct_s3_upload_enabled': is_s3_configured(),
         'is_vercel_runtime': bool(getattr(django_settings, 'IS_VERCEL', False)),
@@ -129,6 +141,9 @@ def global_settings(request):
         'can_edit_content': can_edit_content,
         'can_delete_content': can_delete_content,
         'can_manage_categories': can_manage_categories,
+        'can_manage_navigation': can_manage_navigation,
         'can_manage_roles': can_manage_roles,
         'trash_items_count': trash_items_count,
     }
+    ctx.update(nav_ctx)
+    return ctx

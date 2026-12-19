@@ -16,6 +16,7 @@ from core.models import (
     HeroSlide,
     HomeSection,
     ImpactStat,
+    NavigationGroup,
     NewsEvent,
     OurStoryPage,
     PartnerLogo,
@@ -408,3 +409,230 @@ def stop_impersonating_view(request):
         except User.DoesNotExist:
             pass
     return redirect('dashboard:users')
+
+
+class GroupLandingView(TemplateView):
+    """
+    Modern section landing page for any active NavigationGroup (e.g. /who-we-are/,
+    /what-we-do/, /our-impact/, /get-involved/, /transparency/, or admin-created groups).
+    """
+
+    template_name = 'pages/group_landing.html'
+    group_slug = ''
+
+    def get(self, request, *args, **kwargs):
+        from django.http import Http404
+        from core.navigation import get_raw_navigation_tree, is_visible_to_user
+
+        slug = kwargs.get('group_slug') or self.group_slug
+        tree = get_raw_navigation_tree()
+        matched = next((g for g in tree if g['slug'] == slug), None)
+        if not matched or not matched.get('has_landing_page'):
+            raise Http404('Section not found.')
+        if not is_visible_to_user(matched.get('audience', NavigationGroup.AUDIENCE_PUBLIC), request.user):
+            raise Http404('Section not found.')
+
+        self._group_data = {
+            **matched,
+            'visible_cards': [
+                it for it in matched['items']
+                if is_visible_to_user(it.get('audience', NavigationGroup.AUDIENCE_PUBLIC), request.user)
+            ],
+        }
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['group'] = self._group_data
+        return context
+
+
+class LeadershipView(TemplateView):
+    """
+    Dedicated Leadership & Team page grouped into:
+    Founder, Board & Governance, Management, Program Staff, and Mentors & Volunteers.
+    Uses real TeamMember records + Founder from OurStoryPage; empty sections stay hidden.
+    """
+
+    template_name = 'pages/leadership.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        members = list(TeamMember.objects.filter(is_active=True).order_by('order', 'name'))
+        story_page = OurStoryPage.get_solo()
+
+        grouped: dict[str, list[dict]] = {code: [] for code, _ in TeamMember.SECTION_CHOICES}
+        for m in members:
+            sec = m.section if m.section in grouped else TeamMember.SECTION_PROGRAM_STAFF
+            grouped[sec].append({
+                'name': m.name,
+                'role': m.role,
+                'bio': m.bio,
+                'photo_url': m.display_photo_url,
+                'focal_point': m.safe_focal_point,
+                'focal_class': m.focal_point_class,
+                'email': m.email,
+                'linkedin_url': m.linkedin_url,
+                'twitter_url': m.twitter_url,
+                'is_story_founder': False,
+            })
+
+        # Surface real Founder from OurStoryPage if no active Founder row was added to TeamMember yet
+        if not grouped[TeamMember.SECTION_FOUNDER] and story_page and story_page.founder_name:
+            founder_photo_url = ''
+            try:
+                if story_page.founder_photo and story_page.founder_photo.name:
+                    founder_photo_url = story_page.founder_photo.url
+            except Exception:
+                founder_photo_url = ''
+            grouped[TeamMember.SECTION_FOUNDER].append({
+                'name': story_page.founder_name,
+                'role': story_page.founder_role or 'Founder',
+                'bio': story_page.subtitle or '',
+                'photo_url': founder_photo_url,
+                'focal_point': 'center 20%',
+                'focal_class': 'object-[center_20%]',
+                'email': '',
+                'linkedin_url': '',
+                'twitter_url': '',
+                'is_story_founder': True,
+            })
+
+        section_meta = {
+            TeamMember.SECTION_FOUNDER: ('Founder', 'The vision and roots behind Beacons of Hope Network.', 'sparkles'),
+            TeamMember.SECTION_BOARD: ('Board & Governance', 'Oversight, stewardship and strategic accountability.', 'shield-check'),
+            TeamMember.SECTION_MANAGEMENT: ('Management', 'Day-to-day leadership coordinating programmes and operations.', 'briefcase'),
+            TeamMember.SECTION_PROGRAM_STAFF: ('Program Staff', 'Trainers and coordinators equipping young people across Kisii County.', 'users'),
+            TeamMember.SECTION_MENTORS_VOLUNTEERS: ('Mentors & Volunteers', 'Practitioners walking alongside trainees with real-world guidance.', 'heart-handshake'),
+        }
+
+        sections = []
+        for code, label in TeamMember.SECTION_CHOICES:
+            people = grouped.get(code) or []
+            if not people:
+                continue  # Never display empty sections publicly
+            title, subtitle, icon = section_meta.get(code, (label, '', 'users'))
+            sections.append({
+                'code': code,
+                'title': title,
+                'subtitle': subtitle,
+                'icon': icon,
+                'members': people,
+            })
+
+        context['leadership_sections'] = sections
+        context['story_page'] = story_page
+        return context
+
+
+class FAQView(TemplateView):
+    """Public Frequently Asked Questions page surfacing active dashboard-managed FAQs."""
+
+    template_name = 'pages/faqs.html'
+
+    def get_context_data(self, **kwargs):
+        from collections import OrderedDict
+        context = super().get_context_data(**kwargs)
+        faqs = list(FAQ.objects.filter(is_active=True).order_by('category', 'order', 'id'))
+        by_category: OrderedDict[str, list[FAQ]] = OrderedDict()
+        for item in faqs:
+            cat = (item.category or 'General').strip() or 'General'
+            by_category.setdefault(cat, []).append(item)
+        context['faq_groups'] = list(by_category.items())
+        context['total_faqs'] = len(faqs)
+        return context
+
+
+class LegalPageView(TemplateView):
+    """Public Privacy Policy & Terms of Service view backed by editable ContentPage records."""
+
+    template_name = 'pages/legal_page.html'
+    page_slug = 'privacy'
+    fallback_title = 'Privacy Policy'
+    fallback_description = 'How Beacons of Hope Network handles personal information and community privacy.'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        slug = kwargs.get('page_slug') or self.page_slug
+        page = ContentPage.objects.filter(slug=slug).first()
+        context['content_page'] = page
+        context['page_title'] = page.title if page else self.fallback_title
+        context['page_meta_description'] = (
+            page.meta_description if (page and page.meta_description) else self.fallback_description
+        )
+        return context
+
+
+class SiteSearchView(TemplateView):
+    """Lightweight site-wide search across pages, programmes, published stories, and FAQs."""
+
+    template_name = 'pages/search.html'
+
+    def get_context_data(self, **kwargs):
+        from django.db.models import Q
+        from django.utils import timezone
+        from core.navigation import get_raw_navigation_tree, is_visible_to_user
+        from programs.models import Program
+
+        context = super().get_context_data(**kwargs)
+        q = (self.request.GET.get('q') or '').strip()[:120]
+        context['query'] = q
+
+        matched_pages = []
+        matched_programs = []
+        matched_stories = []
+        matched_faqs = []
+
+        if q:
+            q_lower = q.lower()
+            seen_urls = set()
+            for g in get_raw_navigation_tree():
+                if not is_visible_to_user(g.get('audience', 'public'), self.request.user):
+                    continue
+                for it in g.get('items', []):
+                    if not is_visible_to_user(it.get('audience', 'public'), self.request.user):
+                        continue
+                    hay = f"{g['title']} {it['label']} {it['description']}".lower()
+                    if q_lower in hay and it['url'] not in seen_urls:
+                        seen_urls.add(it['url'])
+                        matched_pages.append({
+                            'title': it['label'],
+                            'group': g['title'],
+                            'description': it['description'],
+                            'url': it['url'],
+                            'icon': it['icon'],
+                        })
+
+            matched_programs = list(
+                Program.objects.filter(is_active=True)
+                .filter(
+                    Q(title__icontains=q)
+                    | Q(tagline__icontains=q)
+                    | Q(summary__icontains=q)
+                    | Q(track__icontains=q)
+                )
+                .order_by('order', 'title')[:12]
+            )
+
+            now = timezone.now()
+            matched_stories = list(
+                Story.objects.select_related('category')
+                .filter(Q(status=Story.STATUS_PUBLISHED) | Q(status=Story.STATUS_SCHEDULED, scheduled_at__lte=now))
+                .filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(content__icontains=q))
+                .order_by('-published_date')[:12]
+            )
+
+            matched_faqs = list(
+                FAQ.objects.filter(is_active=True)
+                .filter(Q(question__icontains=q) | Q(answer__icontains=q) | Q(category__icontains=q))
+                .order_by('order', 'id')[:12]
+            )
+
+        context['matched_pages'] = matched_pages
+        context['matched_programs'] = matched_programs
+        context['matched_stories'] = matched_stories
+        context['matched_faqs'] = matched_faqs
+        context['total_results'] = (
+            len(matched_pages) + len(matched_programs) + len(matched_stories) + len(matched_faqs)
+        )
+        return context

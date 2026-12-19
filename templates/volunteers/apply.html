@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Apply as a Volunteer or Mentor — Beacons of Hope{% endblock %}
+{% block title %}Apply as a Volunteer or Mentor — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Submit your volunteer or mentorship application to support young people in Kisii County with Beacons of Hope Network.{% endblock %}
+{% block og_title %}Apply as a Volunteer or Mentor — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Submit your volunteer or mentorship application to support young people in Kisii County with Beacons of Hope Network.{% endblock %}
 
 {% block content %}
 <section class="py-14 sm:py-18 bg-gradient-to-b from-brand-50/70 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">

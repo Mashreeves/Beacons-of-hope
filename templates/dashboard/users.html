@@ -403,6 +403,7 @@
             {% csrf_token %}
             <input type="hidden" name="partnerships_matrix_present" value="1">
             <input type="hidden" name="extended_role_matrix_present" value="1">
+            <input type="hidden" name="nav_role_matrix_present" value="1">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
@@ -416,12 +417,14 @@
                             <th class="py-2.5 px-3 text-center">Donations Ledger</th>
                             <th class="py-2.5 px-3 text-center">Partnerships</th>
                             <th class="py-2.5 px-3 text-center">Categories &amp; Types</th>
+                            <th class="py-2.5 px-3 text-center">Menu &amp; Navigation</th>
                             <th class="py-2.5 px-3 text-center">Change User Roles</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         <tr class="bg-amber-50/40 dark:bg-slate-800/30">
                             <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">Super Admin (`is_superuser`)</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
                             <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
                             <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
                             <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
@@ -442,6 +445,7 @@
                             <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_donations" {% if admin_role_perms.can_manage_donations %}checked{% endif %} class="rounded"></td>
                             <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_partnerships" {% if admin_role_perms.can_manage_partnerships %}checked{% endif %} class="rounded"></td>
                             <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_categories" {% if admin_role_perms.can_manage_categories %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_navigation" {% if admin_role_perms.can_manage_navigation %}checked{% endif %} class="rounded"></td>
                             <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_roles" {% if admin_role_perms.can_manage_roles %}checked{% endif %} class="rounded"></td>
                         </tr>
                         <tr>
@@ -454,6 +458,7 @@
                             <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_donations" {% if user_role_perms.can_manage_donations %}checked{% endif %} class="rounded"></td>
                             <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_partnerships" {% if user_role_perms.can_manage_partnerships %}checked{% endif %} class="rounded"></td>
                             <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_categories" {% if user_role_perms.can_manage_categories %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_navigation" {% if user_role_perms.can_manage_navigation %}checked{% endif %} class="rounded"></td>
                             <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_roles" {% if user_role_perms.can_manage_roles %}checked{% endif %} class="rounded"></td>
                         </tr>
                     </tbody>

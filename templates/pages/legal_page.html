@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}{{ page_meta_description }}{% endblock %}
+{% block og_title %}{{ page_title }} — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}{{ page_meta_description }}{% endblock %}
+
+{% block content %}
+{% include "partials/_page_header.html" with eyebrow="Transparency & Governance" icon="shield" title=page_title subtitle=content_page.subtitle|default:page_meta_description %}
+
+<section class="py-14 sm:py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        <article class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            {% if content_page and content_page.updated_at %}
+                <p class="text-xs font-semibold text-slate-400">Last updated: {{ content_page.updated_at|date:"F j, Y" }}</p>
+            {% endif %}
+            {% if content_page and content_page.content %}
+                <div class="prose prose-slate dark:prose-invert max-w-none text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {{ content_page.content|rich_html }}
+                </div>
+            {% else %}
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    This policy document is managed by {{ site_settings.site_name|default:"Beacons of Hope Network" }}. For questions regarding privacy or terms, please contact <a href="mailto:{{ site_settings.contact_email|default:'contact@beaconsofhope.org' }}" class="text-brand-600 hover:underline">{{ site_settings.contact_email|default:"contact@beaconsofhope.org" }}</a>.
+                </p>
+            {% endif %}
+        </article>
+    </div>
+</section>
+{% endblock %}

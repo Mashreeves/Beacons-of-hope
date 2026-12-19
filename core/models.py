@@ -501,13 +501,49 @@ class Testimonial(models.Model):
 
 
 class TeamMember(models.Model):
-    """Team & Leadership members."""
+    """Team & Leadership members grouped cleanly for the Leadership & Team directory."""
+
+    SECTION_FOUNDER = 'founder'
+    SECTION_BOARD = 'board'
+    SECTION_MANAGEMENT = 'management'
+    SECTION_PROGRAM_STAFF = 'program_staff'
+    SECTION_MENTORS_VOLUNTEERS = 'mentors_volunteers'
+
+    SECTION_CHOICES = [
+        (SECTION_FOUNDER, 'Founder'),
+        (SECTION_BOARD, 'Board & Governance'),
+        (SECTION_MANAGEMENT, 'Management'),
+        (SECTION_PROGRAM_STAFF, 'Program Staff'),
+        (SECTION_MENTORS_VOLUNTEERS, 'Mentors & Volunteers'),
+    ]
+
+    FOCAL_POINT_CHOICES = [
+        ('center 20%', 'Upper Center (Portraits)'),
+        ('center center', 'Center'),
+        ('center top', 'Top'),
+        ('center bottom', 'Bottom'),
+        ('left center', 'Left'),
+        ('right center', 'Right'),
+    ]
 
     name = models.CharField(max_length=150)
     role = models.CharField(max_length=150)
+    section = models.CharField(
+        max_length=30,
+        choices=SECTION_CHOICES,
+        default=SECTION_PROGRAM_STAFF,
+        db_index=True,
+        help_text='Leadership & Team section where this person appears.',
+    )
     bio = models.TextField(blank=True)
     photo = models.ImageField(upload_to='team/', blank=True, null=True)
     photo_thumb = models.ImageField(upload_to='team/thumbs/', blank=True, null=True)
+    photo_focal_point = models.CharField(
+        max_length=30,
+        choices=FOCAL_POINT_CHOICES,
+        default='center 20%',
+        help_text='Adjust portrait crop focus so faces are always framed cleanly.',
+    )
     source_sha256 = models.CharField(max_length=64, blank=True, default='')
     email = models.EmailField(blank=True)
     linkedin_url = models.URLField(blank=True)
@@ -519,6 +555,7 @@ class TeamMember(models.Model):
         ordering = ['order', 'name']
         indexes = [
             models.Index(fields=['is_active', 'order']),
+            models.Index(fields=['is_active', 'section', 'order']),
         ]
 
     @property
@@ -528,6 +565,23 @@ class TeamMember(models.Model):
         if self.photo:
             return self.photo.url
         return ''
+
+    @property
+    def safe_focal_point(self) -> str:
+        valid = {code for code, _ in self.FOCAL_POINT_CHOICES}
+        return self.photo_focal_point if self.photo_focal_point in valid else 'center 20%'
+
+    @property
+    def focal_point_class(self) -> str:
+        mapping = {
+            'center 20%': 'object-[center_20%]',
+            'center center': 'object-center',
+            'center top': 'object-top',
+            'center bottom': 'object-bottom',
+            'left center': 'object-left',
+            'right center': 'object-right',
+        }
+        return mapping.get(self.safe_focal_point, 'object-[center_20%]')
 
     def __str__(self):
         return f'{self.name} — {self.role}'
@@ -1184,3 +1238,184 @@ class ApplicationTypeConfig(models.Model):
             cls.seed_defaults()
             obj = cls.objects.filter(type_key=key).first()
         return obj
+
+
+class NavigationGroup(models.Model):
+    """
+    Admin-managed top-level navigation group & section landing page.
+    Single source of truth for desktop header mega-menu, mobile accordion drawer,
+    footer columns, breadcrumbs, and 'In this section' sub-navigation.
+    """
+
+    AUDIENCE_PUBLIC = 'public'
+    AUDIENCE_MEMBERS = 'members'
+    AUDIENCE_STUDENT = 'student'
+    AUDIENCE_VOLUNTEER = 'volunteer'
+    AUDIENCE_PARTNER = 'partner'
+    AUDIENCE_STAFF = 'staff'
+
+    AUDIENCE_CHOICES = [
+        (AUDIENCE_PUBLIC, 'Everyone (Public)'),
+        (AUDIENCE_MEMBERS, 'Approved Members Only'),
+        (AUDIENCE_STUDENT, 'Students & Alumni (+ Staff)'),
+        (AUDIENCE_VOLUNTEER, 'Volunteers & Mentors (+ Staff)'),
+        (AUDIENCE_PARTNER, 'Partners (+ Staff)'),
+        (AUDIENCE_STAFF, 'Admin & Super Admin Only'),
+    ]
+
+    slug = models.SlugField(max_length=80, unique=True)
+    title = models.CharField(max_length=80)
+    description = models.CharField(
+        max_length=240,
+        blank=True,
+        default='',
+        help_text='Short one-line intro shown in the mega-menu and on the group landing page.',
+    )
+    icon = models.CharField(max_length=50, blank=True, default='compass', help_text='Lucide icon name')
+    hero_image = models.ImageField(upload_to='navigation/', blank=True, null=True)
+    has_landing_page = models.BooleanField(
+        default=True,
+        help_text='Provide a group overview landing page listing cards for every page in this group.',
+    )
+    direct_target = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        help_text='Optional internal page key when this top-level item links directly to a single page (e.g. contact).',
+    )
+    show_in_header = models.BooleanField(default=True)
+    show_in_footer = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    audience = models.CharField(max_length=30, choices=AUDIENCE_CHOICES, default=AUDIENCE_PUBLIC)
+    order = models.PositiveIntegerField(default=0, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    CACHE_KEY = 'bohn:navigation:tree:v1'
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = 'Navigation Group'
+        verbose_name_plural = 'Navigation Groups'
+        indexes = [
+            models.Index(fields=['is_active', 'order']),
+        ]
+
+    @classmethod
+    def invalidate_cache(cls):
+        try:
+            from django.core.cache import cache
+            cache.delete(cls.CACHE_KEY)
+        except Exception:
+            pass
+
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+        from django.utils.text import slugify
+        if not self.slug:
+            base = slugify(self.title)[:70] or 'section'
+            candidate = base
+            idx = 2
+            while NavigationGroup.objects.filter(slug=candidate).exclude(pk=self.pk).exists():
+                candidate = f'{base}-{idx}'
+                idx += 1
+            self.slug = candidate
+        super().save(*args, **kwargs)
+        self.invalidate_cache()
+        transaction.on_commit(self.invalidate_cache)
+
+    def delete(self, *args, **kwargs):
+        from django.db import transaction
+        res = super().delete(*args, **kwargs)
+        self.invalidate_cache()
+        transaction.on_commit(self.invalidate_cache)
+        return res
+
+    def __str__(self):
+        return self.title
+
+
+class NavigationItem(models.Model):
+    """Admin-managed navigation link nested inside a NavigationGroup."""
+
+    TARGET_INTERNAL = 'internal'
+    TARGET_ANCHOR = 'anchor'
+    TARGET_EXTERNAL = 'external'
+
+    TARGET_TYPE_CHOICES = [
+        (TARGET_INTERNAL, 'Internal Page'),
+        (TARGET_ANCHOR, 'In-Page Section Anchor'),
+        (TARGET_EXTERNAL, 'External Website Link'),
+    ]
+
+    group = models.ForeignKey(
+        NavigationGroup,
+        on_delete=models.CASCADE,
+        related_name='items',
+    )
+    label = models.CharField(max_length=80)
+    description = models.CharField(
+        max_length=240,
+        blank=True,
+        default='',
+        help_text='Short summary shown in desktop mega-menus and group landing cards.',
+    )
+    icon = models.CharField(max_length=50, blank=True, default='file-text', help_text='Lucide icon name')
+    target_type = models.CharField(max_length=20, choices=TARGET_TYPE_CHOICES, default=TARGET_INTERNAL)
+    internal_target = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        help_text='Internal page key chosen from the curated list of real pages.',
+    )
+    anchor = models.CharField(
+        max_length=80,
+        blank=True,
+        default='',
+        help_text='Optional in-page section ID (without #), e.g. core-values or submit-proposal.',
+    )
+    external_url = models.CharField(
+        max_length=300,
+        blank=True,
+        default='',
+        help_text='Full https:// URL when Target Type is External Website Link.',
+    )
+    is_primary_location = models.BooleanField(
+        default=True,
+        help_text='Marks this group as the page primary home for breadcrumbs, sub-navigation, and Prev/Next links.',
+    )
+    show_in_header = models.BooleanField(default=True)
+    show_in_footer = models.BooleanField(default=True)
+    show_in_subnav = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    audience = models.CharField(
+        max_length=30,
+        choices=NavigationGroup.AUDIENCE_CHOICES,
+        default=NavigationGroup.AUDIENCE_PUBLIC,
+    )
+    order = models.PositiveIntegerField(default=0, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = 'Navigation Item'
+        verbose_name_plural = 'Navigation Items'
+        indexes = [
+            models.Index(fields=['group', 'is_active', 'order']),
+        ]
+
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+        self.anchor = (self.anchor or '').strip().lstrip('#')
+        super().save(*args, **kwargs)
+        NavigationGroup.invalidate_cache()
+        transaction.on_commit(NavigationGroup.invalidate_cache)
+
+    def delete(self, *args, **kwargs):
+        from django.db import transaction
+        res = super().delete(*args, **kwargs)
+        NavigationGroup.invalidate_cache()
+        transaction.on_commit(NavigationGroup.invalidate_cache)
+        return res
+
+    def __str__(self):
+        return f'{self.group.title} → {self.label}'

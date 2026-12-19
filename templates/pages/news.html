@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Stories & Community News — Beacons of Hope{% endblock %}
+{% block title %}Stories &amp; Community News — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Read real stories of change, youth voices and community updates from Beacons of Hope Network in Kisii County, Kenya.{% endblock %}
+{% block og_title %}Stories &amp; Community News — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Read real stories of change, youth voices and community updates from Beacons of Hope Network in Kisii County, Kenya.{% endblock %}
 
 {% block content %}
 <!-- Header -->

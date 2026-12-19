@@ -1,0 +1,596 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Menu &amp; Navigation Manager — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+
+{% block admin_content %}
+<div class="max-w-7xl mx-auto space-y-6"
+     id="navManagerRoot"
+     data-reorder-url="{% url 'dashboard:navigation_reorder_ajax' %}"
+     data-csrf="{{ csrf_token }}">
+
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+                <i data-lucide="menu" class="w-6 h-6 text-brand-500"></i>
+                Menu &amp; Navigation Manager
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                One single source of truth powering the header menu, mobile accordion drawer, footer columns, breadcrumbs, and section sub-navigation. Drag handles to reorder groups or move links across groups.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <a href="{% url 'home' %}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-brand-400 transition-colors">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                Preview Site
+            </a>
+            <form method="post" onsubmit="return confirm('Reset ALL navigation groups and links back to the default Beacons of Hope Network structure? Custom menu items will be replaced.');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reset_default">
+                <button type="submit" data-saving-text="Resetting..." class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    Reset to Default
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quick Add Panels: New Group + New Item -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Create Group Form -->
+        <details class="group p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                        <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h2 class="font-heading font-bold text-sm text-slate-900 dark:text-white">Add Menu Group</h2>
+                        <p class="text-[11px] text-slate-500">Top-level dropdown group or direct link in the header &amp; footer.</p>
+                    </div>
+                </div>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <form method="post" enctype="multipart/form-data" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_group">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Group Title *</label>
+                        <input type="text" name="title" required placeholder="e.g. Who We Are" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">URL Slug (optional)</label>
+                        <input type="text" name="slug" placeholder="auto-generated from title" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">One-Line Description</label>
+                    <input type="text" name="description" maxlength="240" placeholder="Short summary shown in mega-menu and group hero" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Icon</label>
+                        <select name="icon" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            {% for ic in icon_choices %}
+                                <option value="{{ ic }}">{{ ic }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Audience</label>
+                        <select name="audience" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            {% for code, label in audience_choices %}
+                                <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Direct Page (optional)</label>
+                        <select name="direct_target" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            <option value="">— Use Group Landing Page —</option>
+                            {% for key, label in internal_targets %}
+                                <option value="{{ key }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Optional Group Hero Banner Image</label>
+                    <input type="file" name="hero_image" accept="image/*" class="w-full text-xs text-slate-500">
+                </div>
+                <div class="flex flex-wrap items-center gap-4 text-xs">
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="has_landing_page" checked class="rounded"> Group landing page</label>
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_header" checked class="rounded"> Show in Header</label>
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_footer" checked class="rounded"> Show in Footer</label>
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="is_active" checked class="rounded"> Visible</label>
+                </div>
+                <button type="submit" data-saving-text="Creating..." class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm">
+                    Create Group
+                </button>
+            </form>
+        </details>
+
+        <!-- Create Item Form -->
+        <details class="group p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-hope-100 dark:bg-hope-950 text-hope-600 dark:text-hope-400 flex items-center justify-center">
+                        <i data-lucide="link-2" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h2 class="font-heading font-bold text-sm text-slate-900 dark:text-white">Add Navigation Link</h2>
+                        <p class="text-[11px] text-slate-500">Nest an internal page, section anchor, or safe external link under any group.</p>
+                    </div>
+                </div>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <form method="post" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3 nav-target-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_item">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Parent Group *</label>
+                        <select name="group_id" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            {% for g in all_groups %}
+                                <option value="{{ g.id }}">{{ g.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Link Label *</label>
+                        <input type="text" name="label" required placeholder="e.g. Leadership & Team" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Short Description</label>
+                    <input type="text" name="description" maxlength="240" placeholder="Shown in desktop mega-menu & group cards" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Target Type</label>
+                        <select name="target_type" class="target-type-select w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            {% for code, label in target_type_choices %}
+                                <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Icon</label>
+                        <select name="icon" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            {% for ic in icon_choices %}
+                                <option value="{{ ic }}" {% if ic == 'file-text' %}selected{% endif %}>{{ ic }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Audience Visibility</label>
+                        <select name="audience" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            {% for code, label in audience_choices %}
+                                <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="internal-target-wrap">
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Internal Destination Page</label>
+                    <select name="internal_target" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        {% for key, label in internal_targets %}
+                            <option value="{{ key }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="anchor-wrap hidden">
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Section Anchor ID (without #)</label>
+                    <input type="text" name="anchor" placeholder="e.g. core-values or submit-proposal" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div class="external-wrap hidden">
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">External URL (must begin with https://)</label>
+                    <input type="url" name="external_url" placeholder="https://example.org" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div class="flex flex-wrap items-center gap-4 text-xs">
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_header" checked class="rounded"> Header</label>
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_footer" checked class="rounded"> Footer</label>
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_subnav" checked class="rounded"> Section Sub-nav</label>
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="is_primary_location" checked class="rounded"> Primary Group for Breadcrumbs</label>
+                    <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="is_active" checked class="rounded"> Visible</label>
+                </div>
+                <button type="submit" data-saving-text="Adding..." class="px-5 py-2 rounded-xl bg-hope-600 hover:bg-hope-700 text-white font-bold text-xs shadow-sm">
+                    Add Link
+                </button>
+            </form>
+        </details>
+    </div>
+
+    <!-- Drag-and-Drop Reorderable Menu Tree -->
+    <div id="navGroupsContainer" class="space-y-4">
+        {% for entry in nav_groups %}
+            {% with g=entry.obj %}
+            <div class="nav-group-card rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden {% if not g.is_active %}opacity-65{% endif %}"
+                 draggable="true"
+                 data-group-id="{{ g.id }}">
+                <!-- Group Header Bar -->
+                <div class="px-5 py-4 bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="group-drag-handle cursor-grab active:cursor-grabbing p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-brand-500" title="Drag to reorder group">
+                            <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                        </span>
+                        <span class="w-9 h-9 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="{{ g.icon|default:'compass' }}" class="w-4 h-4"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-white">{{ g.title }}</h3>
+                                {% if entry.resolved_url %}
+                                    <a href="{{ entry.resolved_url }}" target="_blank" rel="noopener" class="text-[11px] font-mono text-brand-600 dark:text-brand-400 hover:underline">{{ entry.resolved_url }}</a>
+                                {% endif %}
+                                {% if not g.is_active %}
+                                    <span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-bold">Hidden</span>
+                                {% endif %}
+                                {% if g.audience != 'public' %}
+                                    <span class="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 text-[10px] font-bold">{{ g.get_audience_display }}</span>
+                                {% endif %}
+                            </div>
+                            {% if g.description %}
+                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-2xl">{{ g.description }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <form method="post" class="inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle_group">
+                            <input type="hidden" name="group_id" value="{{ g.id }}">
+                            <button type="submit" data-saving-text="..." class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-brand-400">
+                                {% if g.is_active %}Hide{% else %}Show{% endif %}
+                            </button>
+                        </form>
+                        <button type="button" onclick="togglePanel('edit-group-{{ g.id }}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white transition-colors">
+                            Edit Group
+                        </button>
+                        <form method="post" class="inline" onsubmit="return confirm('Delete group {{ g.title|escapejs }} and all {{ entry.items|length }} nested links?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_group">
+                            <input type="hidden" name="group_id" value="{{ g.id }}">
+                            <button type="submit" data-saving-text="..." class="p-1.5 rounded-lg text-slate-400 hover:text-red-600" title="Delete group">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Inline Group Edit Panel -->
+                <div id="edit-group-{{ g.id }}" class="hidden px-5 py-4 bg-brand-50/30 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800">
+                    <form method="post" enctype="multipart/form-data" class="space-y-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="update_group">
+                        <input type="hidden" name="group_id" value="{{ g.id }}">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Group Title</label>
+                                <input type="text" name="title" value="{{ g.title }}" required class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Icon</label>
+                                <select name="icon" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    {% for ic in icon_choices %}
+                                        <option value="{{ ic }}" {% if g.icon == ic %}selected{% endif %}>{{ ic }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Audience</label>
+                                <select name="audience" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    {% for code, label in audience_choices %}
+                                        <option value="{{ code }}" {% if g.audience == code %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">One-Line Description</label>
+                                <input type="text" name="description" value="{{ g.description }}" maxlength="240" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Direct Page Override (blank = group landing page)</label>
+                                <select name="direct_target" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    <option value="">— Use Group Landing Page —</option>
+                                    {% for key, label in internal_targets %}
+                                        <option value="{{ key }}" {% if g.direct_target == key %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-4 text-xs">
+                            <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="has_landing_page" {% if g.has_landing_page %}checked{% endif %} class="rounded"> Group landing page</label>
+                            <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_header" {% if g.show_in_header %}checked{% endif %} class="rounded"> Header</label>
+                            <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_footer" {% if g.show_in_footer %}checked{% endif %} class="rounded"> Footer</label>
+                            <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="is_active" {% if g.is_active %}checked{% endif %} class="rounded"> Visible</label>
+                            <input type="file" name="hero_image" accept="image/*" class="text-[11px] text-slate-500">
+                            {% if g.hero_image %}
+                                <label class="inline-flex items-center gap-1 text-red-600 font-semibold"><input type="checkbox" name="clear_hero_image" class="rounded"> Remove hero image</label>
+                            {% endif %}
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="submit" data-saving-text="Saving..." class="px-4 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold">Save Group</button>
+                            <button type="button" onclick="togglePanel('edit-group-{{ g.id }}')" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Nested Draggable Items List -->
+                <div class="nav-items-list divide-y divide-slate-100 dark:divide-slate-800 min-h-[48px] p-2" data-group-id="{{ g.id }}">
+                    {% for item_entry in entry.items %}
+                        {% with it=item_entry.obj %}
+                        <div class="nav-item-row rounded-2xl px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors {% if not it.is_active %}opacity-55{% endif %}"
+                             draggable="true"
+                             data-item-id="{{ it.id }}">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="item-drag-handle cursor-grab active:cursor-grabbing text-slate-400 hover:text-brand-500 p-1" title="Drag to reorder or drop in another group">
+                                        <i data-lucide="grip-horizontal" class="w-4 h-4"></i>
+                                    </span>
+                                    <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                                        <i data-lucide="{{ it.icon|default:'file-text' }}" class="w-4 h-4"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{{ it.label }}</span>
+                                            <span class="text-[11px] font-mono text-slate-400 truncate max-w-[260px]">{{ item_entry.resolved_url }}</span>
+                                            {% if it.target_type == 'external' %}
+                                                <span class="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-bold">External</span>
+                                            {% elif it.target_type == 'anchor' %}
+                                                <span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Anchor</span>
+                                            {% endif %}
+                                            {% if it.audience != 'public' %}
+                                                <span class="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 text-[10px] font-bold">{{ it.get_audience_display }}</span>
+                                            {% endif %}
+                                            {% if not it.is_active %}
+                                                <span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">Hidden</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if it.description %}
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xl">{{ it.description }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="hidden md:inline text-[10px] text-slate-400 mr-1">
+                                        {% if it.show_in_header %}Header{% endif %}{% if it.show_in_header and it.show_in_footer %} &bull; {% endif %}{% if it.show_in_footer %}Footer{% endif %}
+                                    </span>
+                                    <form method="post" class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="toggle_item">
+                                        <input type="hidden" name="item_id" value="{{ it.id }}">
+                                        <button type="submit" data-saving-text="..." class="px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-brand-400">
+                                            {% if it.is_active %}Hide{% else %}Show{% endif %}
+                                        </button>
+                                    </form>
+                                    <button type="button" onclick="togglePanel('edit-item-{{ it.id }}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white transition-colors">
+                                        Edit
+                                    </button>
+                                    <form method="post" class="inline" onsubmit="return confirm('Delete menu link {{ it.label|escapejs }}?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete_item">
+                                        <input type="hidden" name="item_id" value="{{ it.id }}">
+                                        <button type="submit" data-saving-text="..." class="p-1 rounded-lg text-slate-400 hover:text-red-600" title="Delete link">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Inline Item Edit Panel -->
+                            <div id="edit-item-{{ it.id }}" class="hidden mt-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+                                <form method="post" class="space-y-3 nav-target-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_item">
+                                    <input type="hidden" name="item_id" value="{{ it.id }}">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Parent Group</label>
+                                            <select name="group_id" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                                {% for opt_g in all_groups %}
+                                                    <option value="{{ opt_g.id }}" {% if opt_g.id == g.id %}selected{% endif %}>{{ opt_g.title }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Label</label>
+                                            <input type="text" name="label" value="{{ it.label }}" required class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Icon</label>
+                                            <select name="icon" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                                {% for ic in icon_choices %}
+                                                    <option value="{{ ic }}" {% if it.icon == ic %}selected{% endif %}>{{ ic }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-500 mb-1">Short Description</label>
+                                        <input type="text" name="description" value="{{ it.description }}" maxlength="240" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Target Type</label>
+                                            <select name="target_type" class="target-type-select w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                                {% for code, label in target_type_choices %}
+                                                    <option value="{{ code }}" {% if it.target_type == code %}selected{% endif %}>{{ label }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="internal-target-wrap {% if it.target_type == 'external' %}hidden{% endif %}">
+                                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Internal Page</label>
+                                            <select name="internal_target" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                                {% for key, label in internal_targets %}
+                                                    <option value="{{ key }}" {% if it.internal_target == key %}selected{% endif %}>{{ label }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Audience</label>
+                                            <select name="audience" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                                {% for code, label in audience_choices %}
+                                                    <option value="{{ code }}" {% if it.audience == code %}selected{% endif %}>{{ label }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="anchor-wrap {% if it.target_type != 'anchor' %}hidden{% endif %}">
+                                        <label class="block text-[10px] font-bold text-slate-500 mb-1">Section Anchor ID (without #)</label>
+                                        <input type="text" name="anchor" value="{{ it.anchor }}" placeholder="e.g. core-values" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    </div>
+                                    <div class="external-wrap {% if it.target_type != 'external' %}hidden{% endif %}">
+                                        <label class="block text-[10px] font-bold text-slate-500 mb-1">External URL (https://...)</label>
+                                        <input type="url" name="external_url" value="{{ it.external_url }}" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                                        <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_header" {% if it.show_in_header %}checked{% endif %} class="rounded"> Header</label>
+                                        <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_footer" {% if it.show_in_footer %}checked{% endif %} class="rounded"> Footer</label>
+                                        <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="show_in_subnav" {% if it.show_in_subnav %}checked{% endif %} class="rounded"> Section Sub-nav</label>
+                                        <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="is_primary_location" {% if it.is_primary_location %}checked{% endif %} class="rounded"> Primary Group</label>
+                                        <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="is_active" {% if it.is_active %}checked{% endif %} class="rounded"> Visible</label>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="submit" data-saving-text="Saving..." class="px-4 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold">Save Link</button>
+                                        <button type="button" onclick="togglePanel('edit-item-{{ it.id }}')" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        {% endwith %}
+                    {% empty %}
+                        <p class="text-xs text-slate-400 text-center py-3">
+                            {% if g.direct_target %}Direct top-level link (no dropdown items).{% else %}No links in this group yet. Drag a link here or use "Add Navigation Link" above.{% endif %}
+                        </p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endwith %}
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    window.togglePanel = function (id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden');
+    };
+
+    // Toggle internal/anchor/external input fields dynamically
+    document.querySelectorAll('.nav-target-form').forEach(function (form) {
+        var sel = form.querySelector('.target-type-select');
+        if (!sel) return;
+        function syncFields() {
+            var val = sel.value;
+            var intWrap = form.querySelector('.internal-target-wrap');
+            var ancWrap = form.querySelector('.anchor-wrap');
+            var extWrap = form.querySelector('.external-wrap');
+            if (intWrap) intWrap.classList.toggle('hidden', val === 'external');
+            if (ancWrap) ancWrap.classList.toggle('hidden', val !== 'anchor');
+            if (extWrap) extWrap.classList.toggle('hidden', val !== 'external');
+        }
+        sel.addEventListener('change', syncFields);
+        syncFields();
+    });
+
+    // Native HTML5 Drag-and-Drop for Groups and Nested Items (zero external libraries)
+    var root = document.getElementById('navManagerRoot');
+    var container = document.getElementById('navGroupsContainer');
+    if (!root || !container) return;
+
+    var reorderUrl = root.dataset.reorderUrl;
+    var csrfToken = root.dataset.csrf;
+    var draggedEl = null;
+    var dragKind = null;
+
+    function persistOrder() {
+        var groupOrder = Array.from(container.querySelectorAll('.nav-group-card')).map(function (el) {
+            return parseInt(el.dataset.groupId, 10);
+        });
+        var itemsByGroup = {};
+        container.querySelectorAll('.nav-items-list').forEach(function (list) {
+            var gid = list.dataset.groupId;
+            itemsByGroup[gid] = Array.from(list.querySelectorAll('.nav-item-row')).map(function (row) {
+                return parseInt(row.dataset.itemId, 10);
+            });
+        });
+        fetch(reorderUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ group_order: groupOrder, items_by_group: itemsByGroup })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (window.showAdminToast) {
+                window.showAdminToast(data.message || 'Navigation order saved.', data.status === 'success' ? 'success' : 'error');
+            }
+        })
+        .catch(function () {
+            if (window.showAdminToast) window.showAdminToast('Could not save menu order.', 'error');
+        });
+    }
+
+    container.addEventListener('dragstart', function (e) {
+        var itemRow = e.target.closest('.nav-item-row');
+        var groupCard = e.target.closest('.nav-group-card');
+        if (itemRow) {
+            draggedEl = itemRow;
+            dragKind = 'item';
+            e.stopPropagation();
+        } else if (groupCard) {
+            draggedEl = groupCard;
+            dragKind = 'group';
+        } else {
+            return;
+        }
+        draggedEl.classList.add('opacity-50', 'ring-2', 'ring-brand-400');
+        e.dataTransfer.effectAllowed = 'move';
+    });
+
+    container.addEventListener('dragend', function () {
+        if (draggedEl) {
+            draggedEl.classList.remove('opacity-50', 'ring-2', 'ring-brand-400');
+            persistOrder();
+        }
+        draggedEl = null;
+        dragKind = null;
+    });
+
+    container.addEventListener('dragover', function (e) {
+        if (!draggedEl) return;
+        e.preventDefault();
+        if (dragKind === 'group') {
+            var targetGroup = e.target.closest('.nav-group-card');
+            if (targetGroup && targetGroup !== draggedEl) {
+                var rect = targetGroup.getBoundingClientRect();
+                var after = e.clientY > rect.top + rect.height / 2;
+                container.insertBefore(draggedEl, after ? targetGroup.nextSibling : targetGroup);
+            }
+        } else if (dragKind === 'item') {
+            var targetRow = e.target.closest('.nav-item-row');
+            var targetList = e.target.closest('.nav-items-list');
+            if (targetRow && targetRow !== draggedEl && targetList) {
+                var rRect = targetRow.getBoundingClientRect();
+                var rAfter = e.clientY > rRect.top + rRect.height / 2;
+                targetList.insertBefore(draggedEl, rAfter ? targetRow.nextSibling : targetRow);
+            } else if (targetList && !targetRow) {
+                targetList.appendChild(draggedEl);
+            }
+        }
+    });
+})();
+</script>
+{% endblock %}

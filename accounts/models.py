@@ -310,6 +310,10 @@ class RolePermission(models.Model):
         default=True,
         help_text='Allow adding, editing, merging, and deleting Categories & Types',
     )
+    can_manage_navigation = models.BooleanField(
+        default=True,
+        help_text='Allow managing website navigation menus, groups, and links',
+    )
     can_manage_roles = models.BooleanField(
         default=False,
         help_text='Allow changing user roles and permissions (when explicitly granted by Super Admin)',
@@ -374,6 +378,7 @@ class RolePermission(models.Model):
                 'can_manage_donations': True,
                 'can_manage_partnerships': True,
                 'can_manage_categories': True,
+                'can_manage_navigation': True,
                 'can_manage_roles': True,
             },
             Profile.ROLE_ADMIN: {
@@ -385,6 +390,7 @@ class RolePermission(models.Model):
                 'can_manage_donations': False,
                 'can_manage_partnerships': False,
                 'can_manage_categories': True,
+                'can_manage_navigation': True,
                 'can_manage_roles': False,
             },
             Profile.ROLE_USER: {
@@ -396,6 +402,7 @@ class RolePermission(models.Model):
                 'can_manage_donations': False,
                 'can_manage_partnerships': False,
                 'can_manage_categories': False,
+                'can_manage_navigation': False,
                 'can_manage_roles': False,
             },
         }
@@ -503,6 +510,20 @@ def user_can_manage_categories(user) -> bool:
     role_code = profile.role if profile else Profile.ROLE_ADMIN
     perms = _get_cached_role_perms(user, role_code)
     return bool(getattr(perms, 'can_manage_categories', False))
+
+
+def user_can_manage_navigation(user) -> bool:
+    """Return True if user is Super Admin or Admin granted `can_manage_navigation`."""
+    if is_superuser_or_superadmin(user):
+        return True
+    if not user or not user.is_authenticated:
+        return False
+    profile = getattr(user, 'profile', None)
+    if not (user.is_staff or (profile and profile.role == Profile.ROLE_ADMIN)):
+        return False
+    role_code = profile.role if profile else Profile.ROLE_ADMIN
+    perms = _get_cached_role_perms(user, role_code)
+    return bool(getattr(perms, 'can_manage_navigation', False))
 
 
 def is_last_superuser(target_user) -> bool:

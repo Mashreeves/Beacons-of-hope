@@ -1,23 +1,15 @@
 {% extends 'base.html' %}
 
-{% block title %}Share Your Story — Beacons of Hope{% endblock %}
+{% block title %}Share Your Story — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Share your story of resilience, skills training or community impact with Beacons of Hope Network in Kisii County.{% endblock %}
+{% block og_title %}Share Your Story — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Share your story of resilience, skills training or community impact with Beacons of Hope Network in Kisii County.{% endblock %}
 
 {% block content %}
-<section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-    <div class="text-center space-y-3">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 fill-current"></i>
-            Be a Beacon
-        </span>
-        <h1 class="font-heading text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Share Your Story
-        </h1>
-        <p class="mx-auto max-w-xl text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            Your journey could provide hope to someone struggling today. Every submission is reviewed by our team before publishing. Your email address remains private.
-        </p>
-    </div>
+{% include "partials/_page_header.html" with eyebrow="Our Impact" icon="sparkles" title="Share Your Story" subtitle="Your journey could encourage someone navigating a hard season. Every submission is reviewed by our team before publishing and your email stays private." %}
 
-    <form method="post" enctype="multipart/form-data" class="mt-12 space-y-6 rounded-3xl bg-white dark:bg-slate-900 p-8 sm:p-10 shadow-xl border border-slate-200 dark:border-slate-800" novalidate>
+<section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+    <form method="post" enctype="multipart/form-data" class="space-y-6 rounded-3xl bg-white dark:bg-slate-900 p-8 sm:p-10 shadow-xl border border-slate-200 dark:border-slate-800" novalidate>
         {% csrf_token %}
 
         {# Honeypot field #}

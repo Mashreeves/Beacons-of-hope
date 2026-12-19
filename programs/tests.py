@@ -21,7 +21,7 @@ class ProgramModelTest(TestCase):
         self.assertEqual(program.curriculum_list[0], "Module 1: Solar Panels")
         self.assertEqual(len(program.objectives_list), 2)
         self.assertEqual(len(program.outcomes_list), 2)
-        self.assertEqual(program.get_absolute_url(), f"/programs/{program.slug}/")
+        self.assertEqual(program.get_absolute_url(), f"/what-we-do/programmes/{program.slug}/")
 
     def test_duplicate_title_slug_uniqueness(self):
         p1 = Program.objects.create(title="Web Development", summary="S1")

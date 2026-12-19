@@ -4,7 +4,7 @@ from donations import views as donations_views
 from partnerships import views as partnerships_views
 from programs import views as programs_views
 from volunteers import views as volunteers_views
-from . import applications_center_views, superadmin_views, views
+from . import applications_center_views, navigation_views, superadmin_views, views
 
 app_name = 'dashboard'
 
@@ -89,8 +89,10 @@ urlpatterns = [
     path('home-settings/slides/reorder/', views.reorder_slides_ajax, name='reorder_slides_ajax'),
     path('home-settings/sections/reorder/', views.reorder_sections_ajax, name='reorder_sections_ajax'),
 
-    # 4. Global Site Settings Singleton & Categories Manager
+    # 4. Global Site Settings Singleton, Menu Manager & Categories Manager
     path('site-settings/', views.site_settings_view, name='site_settings'),
+    path('navigation/', navigation_views.navigation_manager_view, name='navigation_manager'),
+    path('navigation/reorder/', navigation_views.navigation_reorder_ajax, name='navigation_reorder_ajax'),
     path('categories/', views.categories_manage_view, name='categories_manage'),
 
     # 5. Content & Story Publishing

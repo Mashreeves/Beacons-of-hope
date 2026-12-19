@@ -7,6 +7,7 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import include, path, re_path
+from django.views.generic import RedirectView
 from django.views.static import serve
 
 
@@ -61,13 +62,32 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('dashboard/', include('dashboard.urls', namespace='dashboard')),
-    path('gallery/', include('gallery.urls', namespace='gallery')),
-    path('programs/', include('programs.urls', namespace='programs')),
-    path('admissions/', include('admissions.urls', namespace='admissions')),
-    path('volunteers/', include('volunteers.urls', namespace='volunteers')),
-    path('donations/', include('donations.urls', namespace='donations')),
-    path('partnerships/', include('partnerships.urls', namespace='partnerships')),
     path('notifications/', include('notifications.urls', namespace='notifications')),
+
+    # Canonical grouped app mounts
+    path('our-impact/gallery/', include('gallery.urls', namespace='gallery')),
+    path('what-we-do/programmes/', include('programs.urls', namespace='programs')),
+    path('what-we-do/', include('admissions.urls', namespace='admissions')),
+    path('get-involved/volunteer/', include('volunteers.urls', namespace='volunteers')),
+    path('who-we-are/partners/', include('partnerships.urls', namespace='partnerships')),
+    path('', include('donations.urls', namespace='donations')),
+
+    # Permanent 301 redirects from legacy app paths (preserving query strings)
+    path('gallery/', RedirectView.as_view(pattern_name='gallery:index', permanent=True, query_string=True)),
+    path('gallery/album/<slug:slug>/', RedirectView.as_view(pattern_name='gallery:album_detail', permanent=True, query_string=True)),
+    path('gallery/media/<int:pk>/download/', RedirectView.as_view(pattern_name='gallery:download', permanent=True, query_string=True)),
+    path('programs/', RedirectView.as_view(pattern_name='programs:list', permanent=True, query_string=True)),
+    path('programs/<slug:slug>/', RedirectView.as_view(pattern_name='programs:detail', permanent=True, query_string=True)),
+    path('admissions/apply/', RedirectView.as_view(pattern_name='admissions:apply', permanent=True, query_string=True)),
+    path('admissions/apply/success/', RedirectView.as_view(pattern_name='admissions:apply_success', permanent=True, query_string=True)),
+    path('admissions/status/', RedirectView.as_view(pattern_name='admissions:check_status', permanent=True, query_string=True)),
+    path('volunteers/', RedirectView.as_view(pattern_name='volunteers:list', permanent=True, query_string=True)),
+    path('volunteers/apply/', RedirectView.as_view(pattern_name='volunteers:apply', permanent=True, query_string=True)),
+    path('volunteers/apply/success/', RedirectView.as_view(pattern_name='volunteers:apply_success', permanent=True, query_string=True)),
+    path('volunteers/<slug:slug>/', RedirectView.as_view(pattern_name='volunteers:detail', permanent=True, query_string=True)),
+    path('partnerships/', RedirectView.as_view(pattern_name='partnerships:list', permanent=True, query_string=True)),
+    path('partnerships/proposal/success/', RedirectView.as_view(pattern_name='partnerships:proposal_success', permanent=True, query_string=True)),
+
     path('', include('core.urls')),
 ]
 

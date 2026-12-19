@@ -739,7 +739,32 @@ def home_settings_view(request):
                     messages.error(request, msg)
                     return redirect('dashboard:home_settings')
             if name and role:
-                tm = TeamMember.objects.create(name=name, role=role, bio=bio, photo=photo or direct_team_key)
+                section = (request.POST.get('section') or TeamMember.SECTION_PROGRAM_STAFF).strip()
+                if section not in {c[0] for c in TeamMember.SECTION_CHOICES}:
+                    section = TeamMember.SECTION_PROGRAM_STAFF
+                focal_point = (request.POST.get('photo_focal_point') or 'center 20%').strip()
+                if focal_point not in {c[0] for c in TeamMember.FOCAL_POINT_CHOICES}:
+                    focal_point = 'center 20%'
+                email = (request.POST.get('email') or '').strip()
+                linkedin_url = (request.POST.get('linkedin_url') or '').strip()
+                twitter_url = (request.POST.get('twitter_url') or '').strip()
+                try:
+                    order_val = max(0, int(request.POST.get('order', 0) or 0))
+                except (TypeError, ValueError):
+                    order_val = 0
+                tm = TeamMember.objects.create(
+                    name=name,
+                    role=role,
+                    section=section,
+                    bio=bio,
+                    photo=photo or direct_team_key,
+                    photo_focal_point=focal_point,
+                    email=email,
+                    linkedin_url=linkedin_url,
+                    twitter_url=twitter_url,
+                    order=order_val,
+                    is_active=True,
+                )
                 if tm.photo:
                     enqueue_model_image_variants('core', 'TeamMember', tm.pk)
                 AuditLog.log("TEAM_MEMBER_CREATED", actor=request.user, target_model="TeamMember", target_id=tm.pk, details=f"Added team member: {name}", request=request)
@@ -793,6 +818,8 @@ def home_settings_view(request):
         'sections': sections,
         'stats': stats,
         'testimonials': testimonials,
+        'team_section_choices': TeamMember.SECTION_CHOICES,
+        'team_focal_choices': TeamMember.FOCAL_POINT_CHOICES,
         'team': team_page.object_list,
         'team_page': team_page,
         'team_total_count': team_paginator.count,

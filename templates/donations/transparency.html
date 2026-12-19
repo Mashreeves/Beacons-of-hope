@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Financial Transparency & Audited Reports — Beacons of Hope{% endblock %}
+{% block title %}Financial Transparency &amp; Audited Reports — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Review verified donation summaries, accountability records and published governance reports from Beacons of Hope Network.{% endblock %}
+{% block og_title %}Financial Transparency &amp; Audited Reports — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Review verified donation summaries, accountability records and published governance reports from Beacons of Hope Network.{% endblock %}
 
 {% block content %}
 <!-- Header Hero -->

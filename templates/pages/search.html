@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if query %}Search: {{ query }} — {% else %}Search — {% endif %}{{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Search pages, programmes, stories and FAQs across Beacons of Hope Network.{% endblock %}
+
+{% block content %}
+{% include "partials/_page_header.html" with eyebrow="Site Search" icon="search" title="Search the Website" subtitle="Find pages, skills training programmes, impact stories and frequently asked questions." %}
+
+<section class="py-12 sm:py-16 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <!-- Search Box -->
+        <form method="get" action="{% url 'site_search' %}" role="search" class="flex flex-col sm:flex-row gap-3">
+            <label for="siteSearchBox" class="sr-only">Search keyword</label>
+            <input id="siteSearchBox"
+                   type="search"
+                   name="q"
+                   value="{{ query }}"
+                   placeholder="Try: Digital Lab, Hydroponics, Kisii, Volunteer, Donate, Eligibility..."
+                   class="flex-1 px-5 py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <button type="submit" class="px-7 py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-sm transition-colors">
+                Search
+            </button>
+        </form>
+
+        {% if query %}
+            <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+                Found <span class="text-slate-900 dark:text-white font-bold">{{ total_results }}</span> result{{ total_results|pluralize }} for &ldquo;{{ query }}&rdquo;.
+            </p>
+
+            {% if matched_pages %}
+                <div class="space-y-3">
+                    <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">Pages &amp; Sections</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {% for item in matched_pages %}
+                            <a href="{{ item.url }}" class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 shadow-sm transition-all space-y-1.5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">{{ item.group }}</p>
+                                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ item.title }}</h3>
+                                {% if item.description %}<p class="text-xs text-slate-600 dark:text-slate-400">{{ item.description }}</p>{% endif %}
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if matched_programs %}
+                <div class="space-y-3">
+                    <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">Programmes</h2>
+                    <div class="space-y-3">
+                        {% for prog in matched_programs %}
+                            <a href="{% url 'programs:detail' prog.slug %}" class="block p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 shadow-sm transition-all space-y-1">
+                                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ prog.title }}</h3>
+                                {% if prog.tagline or prog.summary %}<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">{{ prog.tagline|default:prog.summary|striptags|truncatechars:180 }}</p>{% endif %}
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if matched_stories %}
+                <div class="space-y-3">
+                    <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">Stories &amp; News</h2>
+                    <div class="space-y-3">
+                        {% for story in matched_stories %}
+                            <a href="{{ story.get_absolute_url }}" class="block p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 shadow-sm transition-all space-y-1">
+                                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ story.title }}</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">{{ story.summary }}</p>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if matched_faqs %}
+                <div class="space-y-3">
+                    <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">FAQs</h2>
+                    <div class="space-y-3">
+                        {% for faq in matched_faqs %}
+                            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1.5">
+                                <h3 class="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-white">{{ faq.question }}</h3>
+                                <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 prose prose-slate dark:prose-invert max-w-none">{{ faq.answer|rich_html }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if total_results == 0 %}
+                <div class="p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+                    <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white">No matches found for &ldquo;{{ query }}&rdquo;</h2>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Try a broader keyword or browse our main sections above.</p>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

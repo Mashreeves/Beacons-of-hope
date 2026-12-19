@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Frequently Asked Questions — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Answers to common questions about Beacons of Hope Network youth training programmes, eligibility, referrals, volunteering and support in Kisii County.{% endblock %}
+{% block og_title %}Frequently Asked Questions — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Answers to common questions about Beacons of Hope Network youth training programmes, eligibility, referrals, volunteering and support in Kisii County.{% endblock %}
+
+{% block content %}
+{% include "partials/_page_header.html" with eyebrow="What We Do" icon="help-circle" title="Frequently Asked Questions" subtitle="Clear, practical answers about eligibility, referrals, Digital Lab and Hydroponics cohorts, volunteering and donations." %}
+
+<section class="py-16 sm:py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        {% if faq_groups %}
+            {% for category_name, items in faq_groups %}
+                <div class="space-y-4" data-reveal>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-0.5 rounded-full bg-brand-500"></span>
+                        <h2 class="font-heading text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">{{ category_name }}</h2>
+                    </div>
+                    <div class="space-y-3">
+                        {% for faq in items %}
+                            <details class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" {% if forloop.parentloop.first and forloop.first %}open{% endif %}>
+                                <summary class="cursor-pointer list-none px-6 py-5 flex items-center justify-between gap-4 font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-white hover:text-brand-600 dark:hover:text-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500">
+                                    <span>{{ faq.question }}</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform shrink-0"></i>
+                                </summary>
+                                <div class="px-6 pb-5 pt-1 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed prose prose-slate dark:prose-invert max-w-none border-t border-slate-100 dark:border-slate-800">
+                                    {{ faq.answer|rich_html }}
+                                </div>
+                            </details>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+                <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Questions? We Are Happy to Help</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Our team in Kisii County responds directly to admissions, referral and partnership enquiries.</p>
+                <a href="{% url 'contact' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold">Contact Our Team</a>
+            </div>
+        {% endif %}
+
+        <!-- Still Have Questions Card -->
+        <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div class="space-y-1 text-center sm:text-left">
+                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Still have a question?</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Reach out directly or submit a trainee application for our next cohort.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a href="{% url 'contact' %}" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm">Contact Us</a>
+                <a href="{% url 'admissions:apply' %}" class="px-5 py-2.5 rounded-xl bg-hope-600 hover:bg-hope-700 text-white text-xs font-bold shadow-sm">Apply as a Trainee</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

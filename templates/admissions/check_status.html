@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Check Application Status — Beacons of Hope{% endblock %}
+{% block title %}Check Application Status — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Check the live status of your Beacons of Hope Network trainee cohort application using your reference number.{% endblock %}
+{% block og_title %}Check Application Status — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Check the live status of your Beacons of Hope Network trainee cohort application using your reference number.{% endblock %}
 
 {% block content %}
 <section class="py-16 sm:py-20 bg-gradient-to-b from-brand-50/60 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">

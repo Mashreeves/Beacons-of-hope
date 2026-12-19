@@ -1,28 +1,15 @@
 {% extends 'base.html' %}
 
-{% block title %}Visual Chronicles & Media Gallery — Beacons of Hope{% endblock %}
+{% block title %}Photo &amp; Video Gallery — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Explore photo and video albums capturing youth skills workshops, graduations and community impact across Kisii County.{% endblock %}
+{% block og_title %}Photo &amp; Video Gallery — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Explore photo and video albums capturing youth skills workshops, graduations and community impact across Kisii County.{% endblock %}
 
 {% block content %}
+{% include "partials/_page_header.html" with eyebrow="Our Impact" icon="images" title="Photo & Video Gallery" subtitle="Explore photo and video albums documenting skills workshops, youth cohorts and grassroots community projects across Kisii County." %}
+
 <!-- GLightbox Powered High-Definition Media Gallery Showcase -->
 <div class="space-y-12 py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <!-- Hero Banner -->
-    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-600 via-amber-600 to-hope-700 text-white p-8 sm:p-12 shadow-2xl">
-        <div class="relative z-10 max-w-3xl space-y-4">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold text-amber-100">
-                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                Community Visual Chronicles
-            </span>
-            <h1 class="font-heading text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-                Moments of Hope, Skill & Resilience
-            </h1>
-            <p class="text-sm sm:text-base text-amber-100 leading-relaxed max-w-2xl">
-                Explore high-definition photo and video albums documenting vocational graduations, workshop masterclasses, and grassroots empowerment projects across Kisii County.
-            </p>
-        </div>
-        <div class="absolute -right-12 -bottom-12 opacity-15 pointer-events-none">
-            <i data-lucide="images" class="w-80 h-80 text-white"></i>
-        </div>
-    </div>
 
     <!-- Filter Pills by Category & Year -->
     {% if album_categories or available_years %}

@@ -1,15 +1,19 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ site_settings.seo_meta_title|default:"Beacons of Hope Network — Youth Digital Skills & Hydroponics in Kisii County" }}{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}{{ site_settings.seo_meta_description|default:"Beacons of Hope Network (BoHN) is a registered CBO in Kisii County, Kenya equipping orphans and vulnerable youth aged 17 to 24 with practical digital and agricultural skills, mentorship and real income opportunities." }}{% endblock %}">
+    {% if nav_canonical_url %}<link rel="canonical" href="{% block canonical_url %}{{ nav_canonical_url }}{% endblock %}">{% endif %}
     <meta property="og:site_name" content="{{ site_settings.site_name|default:'Beacons of Hope Network' }}">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:title" content="{% block og_title %}{{ site_settings.seo_meta_title|default:'Beacons of Hope Network — Youth Digital Skills & Hydroponics in Kisii County' }}{% endblock %}">
     <meta property="og:description" content="{% block og_description %}{{ site_settings.seo_meta_description|default:'Beacons of Hope Network (BoHN) equips orphans and vulnerable youth aged 17 to 24 in Kisii County with practical digital and agricultural skills, mentorship and real income opportunities.' }}{% endblock %}">
-    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    <meta property="og:url" content="{{ nav_canonical_url|default:request.build_absolute_uri }}">
+    {% if nav_breadcrumb_jsonld %}
+    <script type="application/ld+json">{{ nav_breadcrumb_jsonld|safe }}</script>
+    {% endif %}
 
     <!-- Fonts: Inter & Poppins -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -116,6 +120,25 @@
             background-color: #b45309;
             color: #fffbeb;
         }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        [data-reveal] {
+            opacity: 0;
+            transform: translateY(14px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+        [data-reveal].is-revealed {
+            opacity: 1;
+            transform: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            [data-reveal] {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+            html { scroll-behavior: auto !important; }
+        }
     </style>
 
     {% if google_analytics_id %}
@@ -130,7 +153,12 @@
     {% endif %}
     {% block extra_head %}{% endblock %}
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-200 transition-colors duration-200">
+<body class="min-h-screen flex flex-col overflow-x-clip bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-200 transition-colors duration-200">
+
+    <!-- Accessible Skip-to-Content Link -->
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-brand-600 focus:text-white focus:font-bold focus:text-xs focus:shadow-xl">
+        Skip to main content
+    </a>
 
     {% if request.impersonator %}
     <div class="sticky top-0 z-50 bg-amber-600 text-white px-4 py-2 text-xs font-bold flex items-center justify-between shadow-lg">
@@ -153,8 +181,10 @@
     </div>
 
     <!-- Main Content Block -->
-    <main class="flex-grow">
+    <main id="main-content" tabindex="-1" class="flex-grow focus:outline-none">
+        {% block section_subnav %}{% include 'partials/_section_subnav.html' %}{% endblock %}
         {% block content %}{% endblock %}
+        {% block section_prev_next %}{% include 'partials/_section_prev_next.html' %}{% endblock %}
     </main>
 
     <!-- Global Footer -->
@@ -202,6 +232,7 @@
         }
     </script>
 
+    <script defer src="{% static 'js/navigation.js' %}"></script>
     {% include 'partials/_combobox_assets.html' %}
     {% block extra_scripts %}{% endblock %}
 </body>

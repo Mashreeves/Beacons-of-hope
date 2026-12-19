@@ -887,6 +887,32 @@ class TemplateUrlIntegrityAndPortalResilienceTests(TestCase):
 
         public_urls = [
             '/',
+            '/who-we-are/',
+            '/who-we-are/about/',
+            '/who-we-are/our-story/',
+            '/who-we-are/leadership/',
+            '/who-we-are/partners/',
+            '/what-we-do/',
+            '/what-we-do/programmes/',
+            '/what-we-do/apply/',
+            '/what-we-do/application-status/',
+            '/what-we-do/faqs/',
+            '/our-impact/',
+            '/our-impact/stories/',
+            '/our-impact/gallery/',
+            '/our-impact/share-story/',
+            '/get-involved/',
+            '/get-involved/donate/',
+            '/get-involved/volunteer/',
+            '/get-involved/volunteer/apply/',
+            '/transparency/',
+            '/transparency/reports/',
+            '/transparency/privacy/',
+            '/transparency/terms/',
+            '/contact/',
+            '/search/',
+            '/sitemap.xml',
+            # Legacy URLs (permanent 301 redirects)
             '/about/',
             '/programs/',
             '/admissions/apply/',
@@ -897,7 +923,6 @@ class TemplateUrlIntegrityAndPortalResilienceTests(TestCase):
             '/donations/transparency/',
             '/gallery/',
             '/news/',
-            '/contact/',
             '/accounts/login/',
             '/accounts/register/',
         ]
@@ -931,6 +956,7 @@ class TemplateUrlIntegrityAndPortalResilienceTests(TestCase):
             '/dashboard/partnerships/',
             '/dashboard/home-settings/',
             '/dashboard/site-settings/',
+            '/dashboard/navigation/',
             '/dashboard/categories/',
             '/dashboard/content/',
             '/dashboard/gallery/',
@@ -957,7 +983,7 @@ class TemplateUrlIntegrityAndPortalResilienceTests(TestCase):
                 )
                 self.assertIn(
                     resp.status_code,
-                    (200, 302, 403),
+                    (200, 301, 302, 403),
                     f'Unexpected HTTP {resp.status_code} on {url} for user_type={role_label}',
                 )
                 # Approved logged-in users must get 200 on every portal tab

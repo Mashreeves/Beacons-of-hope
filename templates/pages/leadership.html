@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Leadership &amp; Team — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Meet the founder, board, management, program staff and mentors guiding Beacons of Hope Network in Kisii County, Kenya.{% endblock %}
+{% block og_title %}Leadership &amp; Team — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Meet the founder, board, management, program staff and mentors guiding Beacons of Hope Network in Kisii County, Kenya.{% endblock %}
+
+{% block content %}
+{% include "partials/_page_header.html" with eyebrow="Who We Are" icon="users" title="Leadership & Team" subtitle="The people walking alongside young people aged 17 to 24 in Kisii County with practical skills, mentorship and community stewardship." %}
+
+<div class="bg-slate-50 dark:bg-slate-950 transition-colors">
+    {% if leadership_sections %}
+        {% for sec in leadership_sections %}
+            <section class="py-14 sm:py-18 {% if not forloop.first %}border-t border-slate-200/80 dark:border-slate-800{% endif %}">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+                    <!-- Section Heading with Accent -->
+                    <div class="max-w-2xl space-y-2" data-reveal>
+                        <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">
+                            <span class="w-6 h-0.5 rounded-full bg-brand-500"></span>
+                            <i data-lucide="{{ sec.icon }}" class="w-3.5 h-3.5"></i>
+                            <span>{{ sec.title }}</span>
+                        </div>
+                        <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                            {{ sec.title }}
+                        </h2>
+                        {% if sec.subtitle %}
+                            <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">{{ sec.subtitle }}</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Uniform Moderate Cards (consistent portrait framing, zero distortion) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                        {% for member in sec.members %}
+                            <article data-reveal class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-lg transition-shadow overflow-hidden flex flex-col">
+                                <!-- Uniform Moderate Portrait Frame (consistent 4:3 ratio, capped height, adjustable focal point) -->
+                                <div class="p-6 pb-0 flex justify-center">
+                                    {% if member.photo_url %}
+                                        <div class="w-full max-w-[260px] aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
+                                            <img src="{{ member.photo_url }}"
+                                                 alt="{{ member.name }} — {{ member.role }}"
+                                                 width="400"
+                                                 height="300"
+                                                 loading="lazy"
+                                                 decoding="async"
+                                                 class="w-full h-full object-cover {{ member.focal_class|default:'object-[center_20%]' }}">
+                                        </div>
+                                    {% else %}
+                                        <div class="w-full max-w-[260px] aspect-[4/3] rounded-2xl bg-gradient-to-br from-brand-500/15 via-amber-500/10 to-hope-500/15 dark:from-brand-950/70 dark:to-hope-950/70 border border-brand-200/60 dark:border-slate-700 flex flex-col items-center justify-center gap-2">
+                                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-hope-600 text-white font-heading font-extrabold text-xl flex items-center justify-center shadow-md">
+                                                {{ member.name|slice:":2"|upper }}
+                                            </div>
+                                            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">{{ sec.title }}</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Card Details -->
+                                <div class="p-6 flex-1 flex flex-col justify-between space-y-4 text-center">
+                                    <div class="space-y-1.5">
+                                        <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">{{ member.name }}</h3>
+                                        <p class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">{{ member.role }}</p>
+                                        {% if member.bio %}
+                                            <p class="pt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-prose mx-auto">
+                                                {{ member.bio }}
+                                            </p>
+                                        {% endif %}
+                                    </div>
+
+                                    <!-- Optional Contact / Social Links (rendered ONLY when provided) -->
+                                    {% if member.email or member.linkedin_url or member.twitter_url or member.is_story_founder %}
+                                        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2">
+                                            {% if member.is_story_founder %}
+                                                <a href="{% url 'our_story' %}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 text-xs font-bold hover:bg-brand-100 transition-colors">
+                                                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                                                    <span>Read Founder Story</span>
+                                                </a>
+                                            {% endif %}
+                                            {% if member.email %}
+                                                <a href="mailto:{{ member.email }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors" aria-label="Email {{ member.name }}">
+                                                    <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                                    <span>Email</span>
+                                                </a>
+                                            {% endif %}
+                                            {% if member.linkedin_url %}
+                                                <a href="{{ member.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors" aria-label="{{ member.name }} on LinkedIn">
+                                                    <i data-lucide="linkedin" class="w-3.5 h-3.5"></i>
+                                                    <span>LinkedIn</span>
+                                                </a>
+                                            {% endif %}
+                                            {% if member.twitter_url %}
+                                                <a href="{{ member.twitter_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors" aria-label="{{ member.name }} on X / Twitter">
+                                                    <i data-lucide="twitter" class="w-3.5 h-3.5"></i>
+                                                    <span>Twitter</span>
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Join as Volunteer / Mentor CTA -->
+    <section class="py-14 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 transition-colors">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+            <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Share Your Skills as a Mentor or Volunteer
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                Our community grows through teachers, digital professionals, farmers, social workers and local leaders walking alongside youth in Kisii County.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <a href="{% url 'volunteers:apply' %}" class="px-6 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs sm:text-sm shadow-sm transition-colors">
+                    Apply to Volunteer or Mentor
+                </a>
+                <a href="{% url 'partnerships:list' %}" class="px-6 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm transition-colors">
+                    Explore Partnerships
+                </a>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

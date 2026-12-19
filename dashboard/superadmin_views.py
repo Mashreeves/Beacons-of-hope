@@ -332,6 +332,7 @@ def role_permissions_update_view(request):
                 'can_manage_donations': perm_obj.can_manage_donations,
                 'can_manage_partnerships': perm_obj.can_manage_partnerships,
                 'can_manage_categories': perm_obj.can_manage_categories,
+                'can_manage_navigation': perm_obj.can_manage_navigation,
                 'can_manage_roles': perm_obj.can_manage_roles,
             }
             prefix = f'{role_code}_'
@@ -345,6 +346,8 @@ def role_permissions_update_view(request):
                 perm_obj.can_manage_partnerships = request.POST.get(prefix + 'can_manage_partnerships') == 'on'
             if (prefix + 'can_manage_categories') in request.POST or 'extended_role_matrix_present' in request.POST:
                 perm_obj.can_manage_categories = request.POST.get(prefix + 'can_manage_categories') == 'on'
+            if (prefix + 'can_manage_navigation') in request.POST or 'nav_role_matrix_present' in request.POST:
+                perm_obj.can_manage_navigation = request.POST.get(prefix + 'can_manage_navigation') == 'on'
             if (prefix + 'can_manage_roles') in request.POST or 'extended_role_matrix_present' in request.POST:
                 perm_obj.can_manage_roles = request.POST.get(prefix + 'can_manage_roles') == 'on'
             new_vals = {
@@ -356,6 +359,7 @@ def role_permissions_update_view(request):
                 'can_manage_donations': perm_obj.can_manage_donations,
                 'can_manage_partnerships': perm_obj.can_manage_partnerships,
                 'can_manage_categories': perm_obj.can_manage_categories,
+                'can_manage_navigation': perm_obj.can_manage_navigation,
                 'can_manage_roles': perm_obj.can_manage_roles,
             }
             changed_perm_fields = [k for k, v in new_vals.items() if old_vals.get(k) != v]
@@ -1683,6 +1687,22 @@ def home_item_manage_view(request):
             new_name = request.POST.get('name', obj.name).strip()
             new_role = (request.POST.get('role_title') or request.POST.get('role') or obj.role).strip()
             new_bio = request.POST.get('bio', obj.bio).strip()
+            new_section = (request.POST.get('section') or obj.section).strip()
+            if new_section not in {c[0] for c in TeamMember.SECTION_CHOICES}:
+                new_section = obj.section
+            new_focal = (request.POST.get('photo_focal_point') or obj.photo_focal_point).strip()
+            if new_focal not in {c[0] for c in TeamMember.FOCAL_POINT_CHOICES}:
+                new_focal = obj.photo_focal_point
+            new_email = request.POST.get('email', obj.email).strip() if 'email' in request.POST else obj.email
+            new_linkedin = request.POST.get('linkedin_url', obj.linkedin_url).strip() if 'linkedin_url' in request.POST else obj.linkedin_url
+            new_twitter = request.POST.get('twitter_url', obj.twitter_url).strip() if 'twitter_url' in request.POST else obj.twitter_url
+            new_order = obj.order
+            if 'order' in request.POST:
+                try:
+                    new_order = max(0, int(request.POST.get('order', obj.order)))
+                except (TypeError, ValueError):
+                    new_order = obj.order
+            new_active = (request.POST.get('is_active') == 'on') if 'team_active_present' in request.POST else obj.is_active
             new_photo = request.FILES.get('photo')
             if not new_name or not new_role:
                 return _done('Full Name and Role / Title are required.', status='error', level='error', http_status=400)
@@ -1692,7 +1712,18 @@ def home_item_manage_view(request):
                 except ValidationError as exc:
                     return _done(' '.join(exc.messages), status='error', level='error', http_status=400)
             changed = []
-            for fname, new_val in (('name', new_name), ('role', new_role), ('bio', new_bio)):
+            for fname, new_val in (
+                ('name', new_name),
+                ('role', new_role),
+                ('section', new_section),
+                ('bio', new_bio),
+                ('photo_focal_point', new_focal),
+                ('email', new_email),
+                ('linkedin_url', new_linkedin),
+                ('twitter_url', new_twitter),
+                ('order', new_order),
+                ('is_active', new_active),
+            ):
                 if getattr(obj, fname) != new_val:
                     setattr(obj, fname, new_val)
                     changed.append(fname)
@@ -1711,7 +1742,14 @@ def home_item_manage_view(request):
                     'id': obj.pk,
                     'name': obj.name,
                     'role': obj.role,
+                    'section': obj.section,
+                    'section_label': obj.get_section_display(),
                     'bio': obj.bio,
+                    'photo_focal_point': obj.safe_focal_point,
+                    'email': obj.email,
+                    'linkedin_url': obj.linkedin_url,
+                    'is_active': obj.is_active,
+                    'order': obj.order,
                     'display_photo_url': obj.display_photo_url,
                 },
             )

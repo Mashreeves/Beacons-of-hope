@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Volunteer & Mentorship Opportunities — Beacons of Hope{% endblock %}
+{% block title %}Volunteer &amp; Mentor Opportunities — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}Volunteer or mentor young people in Kisii County in digital skills, hydroponics, career guidance and community wellbeing.{% endblock %}
+{% block og_title %}Volunteer &amp; Mentor Opportunities — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}Volunteer or mentor young people in Kisii County in digital skills, hydroponics, career guidance and community wellbeing.{% endblock %}
 
 {% block content %}
 <!-- Header Hero -->

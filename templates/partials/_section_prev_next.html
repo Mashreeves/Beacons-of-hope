@@ -1,0 +1,33 @@
+{% if nav_prev_item or nav_next_item %}
+<section class="bg-slate-50 dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <nav aria-label="Section page navigation" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {% if nav_prev_item %}
+                <a href="{{ nav_prev_item.url }}" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-600 shadow-sm transition-all flex items-center gap-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                    <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 group-hover:bg-brand-50 dark:group-hover:bg-brand-950 text-slate-500 group-hover:text-brand-600 flex items-center justify-center shrink-0 transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Previous in {{ nav_current_group.title }}</p>
+                        <p class="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 truncate">{{ nav_prev_item.label }}</p>
+                    </div>
+                </a>
+            {% else %}
+                <div class="hidden sm:block"></div>
+            {% endif %}
+
+            {% if nav_next_item %}
+                <a href="{{ nav_next_item.url }}" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-600 shadow-sm transition-all flex items-center justify-end gap-4 text-right focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Next in {{ nav_current_group.title }}</p>
+                        <p class="font-heading font-bold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 truncate">{{ nav_next_item.label }}</p>
+                    </div>
+                    <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 group-hover:bg-brand-50 dark:group-hover:bg-brand-950 text-slate-500 group-hover:text-brand-600 flex items-center justify-center shrink-0 transition-colors">
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </span>
+                </a>
+            {% endif %}
+        </nav>
+    </div>
+</section>
+{% endif %}

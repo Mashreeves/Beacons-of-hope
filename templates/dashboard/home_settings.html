@@ -271,6 +271,29 @@
                         <input type="text" name="role_title" required placeholder="e.g. Executive Director" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
                     </div>
                 </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Leadership Section</label>
+                        <select name="section" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            {% for code, label in team_section_choices %}
+                                <option value="{{ code }}" {% if code == 'program_staff' %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Portrait Focal Point</label>
+                        <select name="photo_focal_point" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            {% for code, label in team_focal_choices %}
+                                <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="email" name="email" placeholder="Public email (optional)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    <input type="url" name="linkedin_url" placeholder="LinkedIn URL (optional)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    <input type="number" name="order" value="0" min="0" placeholder="Display Order" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 mb-1">Short Bio</label>
                     <textarea name="bio" rows="2" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
@@ -292,8 +315,11 @@
                                     <img src="{{ tm.display_photo_url }}" width="36" height="36" alt="{{ tm.name }}" loading="lazy" decoding="async" class="team-avatar w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700">
                                 {% endif %}
                                 <div class="min-w-0">
-                                    <p class="team-name font-bold text-xs text-slate-900 dark:text-white truncate">{{ tm.name }}</p>
-                                    <p class="team-role text-[11px] text-slate-400 truncate">{{ tm.role }}</p>
+                                    <p class="team-name font-bold text-xs text-slate-900 dark:text-white truncate">
+                                        {{ tm.name }}
+                                        {% if not tm.is_active %}<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] text-slate-500">Hidden</span>{% endif %}
+                                    </p>
+                                    <p class="team-role text-[11px] text-slate-400 truncate">{{ tm.role }} &bull; {{ tm.get_section_display }}</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -320,13 +346,37 @@
                             <input type="hidden" name="action" value="edit">
                             <input type="hidden" name="item_type" value="team">
                             <input type="hidden" name="item_id" value="{{ tm.id }}">
+                            <input type="hidden" name="team_active_present" value="1">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input type="text" name="name" value="{{ tm.name }}" required placeholder="Full Name" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
                                 <input type="text" name="role_title" value="{{ tm.role }}" required placeholder="Role / Title" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
                             </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <select name="section" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    {% for code, label in team_section_choices %}
+                                        <option value="{{ code }}" {% if tm.section == code %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <select name="photo_focal_point" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                    {% for code, label in team_focal_choices %}
+                                        <option value="{{ code }}" {% if tm.safe_focal_point == code %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="number" name="order" value="{{ tm.order }}" min="0" placeholder="Order" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="email" name="email" value="{{ tm.email }}" placeholder="Public email (optional)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                <input type="url" name="linkedin_url" value="{{ tm.linkedin_url }}" placeholder="LinkedIn URL (optional)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
                             <textarea name="bio" rows="2" placeholder="Short bio" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">{{ tm.bio }}</textarea>
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <input type="file" name="photo" accept="image/*" class="bohn-auto-opt text-[11px] text-slate-500 max-w-[200px]">
+                                <div class="flex items-center gap-3">
+                                    <input type="file" name="photo" accept="image/*" class="bohn-auto-opt text-[11px] text-slate-500 max-w-[180px]">
+                                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                        <input type="checkbox" name="is_active" {% if tm.is_active %}checked{% endif %} class="rounded">
+                                        <span>Visible publicly</span>
+                                    </label>
+                                </div>
                                 <div class="flex items-center gap-1.5">
                                     <button type="button" onclick="toggleInlineTeamEdit('{{ tm.id }}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">Cancel</button>
                                     <button type="submit" class="inline-save-btn px-3 py-1 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-[11px] font-bold">Save</button>

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ group.title }} — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block meta_description %}{{ group.description|default:site_settings.seo_meta_description }}{% endblock %}
+{% block og_title %}{{ group.title }} — {{ site_settings.site_name|default:"Beacons of Hope Network" }}{% endblock %}
+{% block og_description %}{{ group.description|default:site_settings.seo_meta_description }}{% endblock %}
+
+{% block content %}
+<!-- Group Landing Hero -->
+<section class="relative overflow-hidden py-16 sm:py-20 bg-gradient-to-b from-brand-50/80 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    {% if group.hero_image_url %}
+        <div class="absolute inset-0 opacity-15 dark:opacity-20 pointer-events-none">
+            <img src="{{ group.hero_image_url }}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">
+        </div>
+    {% endif %}
+    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-brand-100/90 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 text-xs font-bold ring-1 ring-brand-300/70 dark:ring-brand-800">
+            <i data-lucide="{{ group.icon|default:'compass' }}" class="w-3.5 h-3.5"></i>
+            <span>{{ site_settings.site_name|default:"Beacons of Hope Network" }}</span>
+        </span>
+        <h1 class="font-heading text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {{ group.title }}
+        </h1>
+        <div class="w-14 h-1 rounded-full bg-gradient-to-r from-brand-500 to-hope-500 mx-auto" aria-hidden="true"></div>
+        {% if group.description %}
+            <p class="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+                {{ group.description }}
+            </p>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Pages Inside This Group -->
+<section class="py-16 sm:py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {% if group.visible_cards %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                {% for card in group.visible_cards %}
+                    <a href="{{ card.url }}"
+                       {% if card.is_external %}target="_blank" rel="noopener noreferrer"{% endif %}
+                       data-reveal
+                       class="group p-7 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-600 shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col justify-between space-y-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                        <div class="space-y-4">
+                            <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 group-hover:bg-brand-500 group-hover:text-white flex items-center justify-center transition-colors">
+                                <i data-lucide="{{ card.icon|default:'file-text' }}" class="w-6 h-6"></i>
+                            </div>
+                            <div class="space-y-2">
+                                <h2 class="font-heading text-lg sm:text-xl font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors flex items-center gap-1.5">
+                                    <span>{{ card.label }}</span>
+                                    {% if card.is_external %}
+                                        <i data-lucide="external-link" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                                    {% endif %}
+                                </h2>
+                                {% if card.description %}
+                                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                        {{ card.description }}
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-brand-600 dark:text-brand-400">
+                            <span>Read more</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="max-w-xl mx-auto text-center p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Explore {{ site_settings.site_name|default:"Beacons of Hope Network" }}</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400">More resources in this section will be published soon.</p>
+                <a href="{% url 'contact' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold">Contact Us</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
